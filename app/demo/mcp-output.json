@@ -1,0 +1,26 @@
+{
+ "token": {
+  "symbol": "PFEc",
+  "address": "0xb20000000000000000000018fe7ec7d6dfeeb528",
+  "name": "Pfizer Inc",
+  "decimals": 8
+ },
+ "block": 68054682,
+ "decision": {
+  "intent": "settle",
+  "verdict": "BLOCK",
+  "reasons": [
+   {
+    "verdict": "BLOCK",
+    "code": "no_nav_feed",
+    "reason": "No Chainlink NAV feed is configured for this token, so there is no onchain reference price to settle against."
+   }
+  ],
+  "rules": "https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks",
+  "checked_at": "2026-12-09T07:28:32Z"
+ },
+ "position": {
+  "raw": "40",
+  "share_equivalents": "40.384671"
+ }
+}

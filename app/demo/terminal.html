@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Recordkeeper agent</title>
+<style>body{margin:0;background:#0b0d12;color:#e6e8ee;font:15px/1.45 ui-monospace,Menlo,monospace;padding:28px 36px}
+.p{color:#5b8cff}.c{color:#9aa1b1}pre{white-space:pre-wrap;margin:6px 0 22px}h2{font:600 13px system-ui;color:#9aa1b1;margin:0}</style>
+</head><body>
+<h2>1 · The agent replays Dec 1 → now against a watched treasury (hypothetical holdings)</h2>
+<pre><span class="p">$</span> python3 -m recordkeeper replay --start 2026-12-01T00:00:00Z --portfolio portfolio.example.json
+# Recordkeeper digest — 2026-12-09T07:24:07Z (Base block 68,053,358)
+
+77 corporate actions tracked: 15 applied, 62 open on 62 tokens, 0 scheduled onchain, 0 matured without issuer confirmation, 4 stale (&gt; 43.6 days).
+Notice → ratio change so far: median 14.5 days, max 30.7 days.
+
+## Your holdings (3 alerts)
+
+- **applied** PFEc — Cash Dividend · [record](https://api.coinbase.com/v1/tokenized-stocks/corporate-actions/a32d45fa-dedb-46be-b6cf-30580689841c) · [receipt](https://basescan.org/tx/0x7431316996a854a9f38a890b62564edc7bcb57ea0855ad13df0143279a119cb3)
+  - Update PFEc share equivalents for 40 tokens: 40.000000 -&gt; 40.384671 (raw token balance unchanged).
+  - Re-enable PFEc liquidation/settlement only after the NAV feed publishes a post-action value (check updatedAt &gt; 2026-12-07T15:49:40Z).
+- **applied** JNJc — Cash Dividend · [record](https://api.coinbase.com/v1/tokenized-stocks/corporate-actions/657258c9-86da-46e9-9eaa-c188d430a32d) · [receipt](https://basescan.org/tx/0x26f1c4da81aec50ae9a48ea8860feb33116ed706c1ae2c1580a03ff3cd9ceac2)
+  - Update JNJc share equivalents for 10 tokens: 10.000000 -&gt; 10.032393 (raw token balance unchanged).
+  - Re-enable JNJc liquidation/settlement only after the NAV feed publishes a post-action value (check updatedAt &gt; 2026-12-08T14:36:48Z).
+- **new_notice** METAc — Cash Dividend · [record](https://api.coinbase.com/v1/tokenized-stocks/corporate-actions/a7e4c14e-806c-40ee-bd55-76d12aa68902) · [receipt](https://basescan.org/tx/0x5cbe58d0448db01c38afccf730221937a99b7c9732c255679e6ccb44e2b998aa)
+  - METAc: Cash Dividend announced. Nothing changes yet; watch for the onchain schedule. Do not treat 1 METAc as 1 share.</pre>
+<h2 id="mcp">2 · Another agent calls the MCP tool before settling</h2>
+<pre><span class="p">→</span> tools/call check_intent {"token": "PFEc", "intent": "settle", "raw_amount": "40"}
+{
+ &quot;token&quot;: {
+  &quot;symbol&quot;: &quot;PFEc&quot;,
+  &quot;address&quot;: &quot;0xb20000000000000000000018fe7ec7d6dfeeb528&quot;,
+  &quot;name&quot;: &quot;Pfizer Inc&quot;,
+  &quot;decimals&quot;: 8
+ },
+ &quot;block&quot;: 68054682,
+ &quot;decision&quot;: {
+  &quot;intent&quot;: &quot;settle&quot;,
+  &quot;verdict&quot;: &quot;BLOCK&quot;,
+  &quot;reasons&quot;: [
+   {
+    &quot;verdict&quot;: &quot;BLOCK&quot;,
+    &quot;code&quot;: &quot;no_nav_feed&quot;,
+    &quot;reason&quot;: &quot;No Chainlink NAV feed is configured for this token, so there is no onchain reference price to settle against.&quot;
+   }
+  ],
+  &quot;rules&quot;: &quot;https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks&quot;,
+  &quot;checked_at&quot;: &quot;2026-12-09T07:28:32Z&quot;
+ },
+ &quot;position&quot;: {
+  &quot;raw&quot;: &quot;40&quot;,
+  &quot;share_equivalents&quot;: &quot;40.384671&quot;
+ }
+}</pre>
+</body></html>

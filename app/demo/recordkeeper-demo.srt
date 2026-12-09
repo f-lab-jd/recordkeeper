@@ -1,0 +1,47 @@
+1
+00:00:00,523 --> 00:00:06,034
+Dividends and splits change how many shares a tokenized stock represents, without moving a single token.
+
+2
+00:00:06,034 --> 00:00:11,038
+Recordkeeper is a read-only agent that tracks every Coinbase stock-token corporate action on Base.
+
+3
+00:00:11,038 --> 00:00:18,051
+Right now 62 tokens have an announced action that has not applied. Applied ones took a median 14.5 days.
+
+4
+00:00:18,051 --> 00:00:21,482
+Before an agent acts, it asks. Liquidate 12.5 AAPLc right now?
+
+5
+00:00:21,482 --> 00:00:27,988
+BLOCK: the US market is closed and the NAV feed is frozen. Base's own guide says never liquidate against a frozen feed.
+
+6
+00:00:27,988 --> 00:00:35,178
+Rebalance BLNKc? A reverse split is announced but not applied, so share-count targets must wait: HOLD.
+
+7
+00:00:35,178 --> 00:00:41,711
+Every applied ratio is checked against its own description and linked to its Base receipt. SNDKc's 8-for-1 split: ×8.
+
+8
+00:00:41,711 --> 00:00:48,237
+Anything odd is flagged, not hidden: a +55.88% 'cash dividend' on PMc, and notices waiting 46 to 67 days.
+
+9
+00:00:48,237 --> 00:00:54,760
+The agent loop: it replays December against a watched treasury and writes action items with receipts.
+
+10
+00:00:54,760 --> 00:01:00,765
+10 JNJc are now 10.032393 shares. 40 PFEc are 40.384671. Raw token balances never changed.
+
+11
+00:01:00,765 --> 00:01:07,288
+Other agents call it over MCP. Settle PFEc? BLOCK: no onchain NAV feed exists for that token.
+
+12
+00:01:07,288 --> 00:01:12,293
+Recordkeeper: no keys, no transactions, open source. Built on Base for Stocks Maxxing. @buildonbase
