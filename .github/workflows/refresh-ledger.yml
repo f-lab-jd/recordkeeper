@@ -31,4 +31,4 @@ jobs:
           git config user.name "recordkeeper-bot"
           git config user.email "recordkeeper-bot@users.noreply.github.com"
           git add app/site/data
-          if ! git diff --cached --quiet; then git commit -m "Agent tick $(date -u +%Y-%m-%dT%H:%MZ)" && git push; fi
+          if ! git diff --cached --quiet; then git commit -m "Agent tick $(date -u +%Y-%m-%dT%H:%MZ) (${{ github.event_name }})" && git push; fi
