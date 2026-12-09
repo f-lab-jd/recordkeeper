@@ -1,0 +1,5 @@
+{
+  "name": "Example agent treasury (hypothetical holdings, no wallet needed)",
+  "holdings": {"JNJc": 10, "PFEc": 40, "AAPLc": 12.5, "METAc": 5, "NVDAc": 8},
+  "policy": {"keeper": true}
+}

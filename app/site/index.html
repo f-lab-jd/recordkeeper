@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recordkeeper</title>
+<meta name="description" content="A read-only agent that keeps tokenized-stock records right through dividends and splits on Base, and tells other agents when not to act.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <p class="eyebrow">Agentic Stock Finance · Base mainnet · read-only</p>
+  <h1>Recordkeeper</h1>
+  <p class="lede">Dividends and splits change what a tokenized stock is worth in shares without moving a single token.
+    Recordkeeper watches every Coinbase corporate action on Base, proves each change with its receipt,
+    and tells agents when <em>not</em> to liquidate, settle or rebalance.</p>
+  <p class="meta" id="meta">Loading the ledger…</p>
+</header>
+
+<main class="wrap">
+  <section class="stats" id="stats" aria-label="Ledger summary"></section>
+
+  <section class="card" aria-labelledby="guard-h">
+    <h2 id="guard-h">Check before you act</h2>
+    <p class="hint">The same rules an agent gets from the MCP tool <code>check_intent</code>, evaluated live against Base in your browser.</p>
+    <form id="guard" class="row">
+      <label>Token <select id="g-token"></select></label>
+      <label>Intent
+        <select id="g-intent">
+          <option value="liquidate">liquidate</option>
+          <option value="settle">settle</option>
+          <option value="rebalance">rebalance</option>
+          <option value="value">value</option>
+          <option value="display">display</option>
+        </select>
+      </label>
+      <label>Raw tokens <input id="g-raw" inputmode="decimal" value="12.5" size="8"></label>
+      <button type="submit">Check</button>
+    </form>
+    <div id="g-out" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-labelledby="ledger-h">
+    <h2 id="ledger-h">Corporate-action ledger</h2>
+    <div class="filters" role="group" aria-label="Filter">
+      <button data-f="open" class="on">Open</button>
+      <button data-f="applied">Applied</button>
+      <button data-f="splits">Splits</button>
+      <button data-f="flags">Flags</button>
+      <button data-f="all">All</button>
+    </div>
+    <div class="table"><table id="ledger"><thead><tr>
+      <th>Token</th><th>Action</th><th>State</th><th>Announced</th><th>Change</th><th>Evidence</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="wallet-h">
+    <h2 id="wallet-h">Wallet check</h2>
+    <p class="hint">Reads <code>balanceOf</code> and <code>balanceOfUI</code> for every token in the ledger. Nothing is signed or stored.</p>
+    <form id="wallet" class="row">
+      <label class="grow">Base address <input id="w-addr" placeholder="0x…" spellcheck="false" autocomplete="off"></label>
+      <button type="submit">Read</button>
+    </form>
+    <div id="w-out" aria-live="polite"></div>
+  </section>
+
+  <section class="card how" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol>
+      <li><b>Watch.</b> The agent pulls every action from the Coinbase Tokenized Stocks API and reads <code>uiMultiplier</code>, <code>newUIMultiplier</code> and <code>effectiveAt</code> at one pinned Base block.</li>
+      <li><b>Classify.</b> <i>scheduled</i> only when <code>effectiveAt() &gt; block.timestamp</code>; <i>matured_unconfirmed</i> when a schedule matured (no event is emitted) but the issuer still says announced.</li>
+      <li><b>Check.</b> Applied ratios are compared with the action's own description (8-for-1 should be ×8; a cash dividend should be a small increase).</li>
+      <li><b>Act safely.</b> Agents call <code>check_intent</code> before liquidating, settling or rebalancing. Off-hours and paused NAV feeds block settlement, as Base's integration guide requires.</li>
+      <li><b>Report.</b> Each tick writes alerts and a digest with share-equivalent changes for the holdings you watch.</li>
+    </ol>
+    <p class="hint">Not investment advice. Read-only: no keys, no transactions. Data: <a href="https://docs.base.org/sdks/tokenized-stocks/overview">Coinbase Tokenized Stocks API</a> and Base RPC.</p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+:root{--bg:#fafafa;--fg:#0b0d12;--muted:#5b6170;--card:#fff;--line:#e3e5ea;--accent:#0052ff;
+  --allow:#0a7d38;--hold:#a15c00;--block:#b42318;--chip:#eef1f6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d12;--fg:#eceef3;--muted:#9aa1b1;--card:#141821;--line:#262c38;
+  --accent:#5b8cff;--allow:#4ade80;--hold:#fbbf24;--block:#f87171;--chip:#1e2430;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{padding:40px 16px 8px}
+.eyebrow{color:var(--accent);font-weight:600;font-size:13px;letter-spacing:.02em;margin:0}
+h1{font-size:40px;margin:4px 0 8px;letter-spacing:-.02em}
+h2{font-size:19px;margin:0 0 6px}
+.lede{max-width:720px;font-size:17px;margin:0 0 8px}
+.meta,.hint{color:var(--muted);font-size:13px;margin:4px 0 12px}
+a{color:var(--accent)}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);padding:1px 4px;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:4px}
+label.grow{flex:1 1 280px}
+input,select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input{min-width:0}
+button{cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.filters button{background:var(--chip);color:var(--fg);border-color:var(--line);font-weight:500;padding:4px 10px}
+.filters button.on{background:var(--fg);color:var(--bg)}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;background:var(--chip);white-space:nowrap}
+.pill.applied{color:var(--allow)}.pill.scheduled,.pill.matured_unconfirmed{color:var(--hold)}
+.flag{color:var(--hold);font-size:12px;display:block}
+.verdict{font-size:22px;font-weight:700;margin:14px 0 6px}
+.verdict.ALLOW{color:var(--allow)}.verdict.HOLD{color:var(--hold)}.verdict.BLOCK{color:var(--block)}
+.reasons{margin:0;padding-left:18px}.reasons li{margin:4px 0}
+.reasons .ALLOW,.reasons .HOLD,.reasons .BLOCK{font-weight:600;font-size:12px}
+.reasons .ALLOW{color:var(--allow)}.reasons .HOLD{color:var(--hold)}.reasons .BLOCK{color:var(--block)}
+.err{color:var(--block)}
+.how ol{padding-left:18px;margin:6px 0}.how li{margin:5px 0}
+@media (max-width:560px){h1{font-size:32px}th:nth-child(4),td:nth-child(4){display:none}}
