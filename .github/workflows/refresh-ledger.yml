@@ -1,0 +1,31 @@
+# Refreshes the web app's ledger snapshot from public, read-only sources.
+# Uses only the built-in GITHUB_TOKEN to commit app/site/data/ledger.json. No other secrets.
+name: refresh-ledger
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh-ledger
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test
+        working-directory: app
+        run: python -m unittest discover -s tests -t .
+      - name: Build ledger
+        working-directory: app
+        run: python -m recordkeeper ledger --out site/data/ledger.json
+      - name: Commit if changed
+        run: |
+          git config user.name "recordkeeper-bot"
+          git config user.email "recordkeeper-bot@users.noreply.github.com"
+          git add app/site/data/ledger.json
+          if ! git diff --cached --quiet; then git commit -m "Refresh ledger snapshot" && git push; fi
