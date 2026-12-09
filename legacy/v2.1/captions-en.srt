@@ -1,0 +1,42 @@
+1
+00:00:00,000 --> 00:00:06,000
+On September 15, the GOOGLc dividend was announced on Base at 00:39:01 KST.
+Its share ratio changed at 03:29:45 KST.
+
+2
+00:00:06,000 --> 00:00:12,000
+Choose the Apple dividend. The reader looks up the selected Coinbase action ID
+and follows the transactions listed in its public record.
+
+3
+00:00:12,000 --> 00:00:17,000
+Apple’s dividend notice appeared on Base on November 12 at 10:36:05 KST.
+
+4
+00:00:17,000 --> 00:00:22,000
+The ratio changed on November 17 at 00:58:03 KST,
+4 days, 14 hours, 21 minutes and 58 seconds after the notice.
+
+5
+00:00:22,000 --> 00:00:28,000
+Open the application receipt. Check its transaction hash,
+success status and block time against the issuer’s record.
+
+6
+00:00:28,000 --> 00:00:37,000
+Open the same transaction on Blockscout. Base block 58,271,537
+contains the verified Apple adjustment.
+
+7
+00:00:37,000 --> 00:00:45,000
+100 AAPLc represent 100.050039 shares after the adjustment.
+Enter 12.5 AAPLc to see 12.506255 equivalent shares.
+
+8
+00:00:45,000 --> 00:00:48,000
+Choose NVIDIA to check a pending dividend.
+
+9
+00:00:48,000 --> 00:00:56,000
+The NVIDIA notice is on Base. The issuer still lists the action as announced.
+The reader leaves the effective time and share equivalents unconfirmed.

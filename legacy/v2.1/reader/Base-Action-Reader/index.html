@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corporate action reader · Base</title><link rel="stylesheet" href="/style.css">
+<header><div><b><i class="dot"></i>Corporate action reader</b><span>Base Mainnet · Chain 8453</span></div></header>
+<main>
+  <h1>When did the ratio change?</h1>
+  <p class="intro">Match the issuer’s notice with the token’s events on Base.</p>
+  <form id="lookup"><label>Choose an example<select id="example" aria-label="Choose an example"></select></label>
+    <label class="idfield">Coinbase action ID or official URL<input id="key" aria-label="Coinbase action ID or official URL" autocomplete="off" spellcheck="false" required></label>
+    <button class="primary" type="submit">Live lookup</button><button id="saved" type="button">Saved copy</button></form>
+  <div class="source"><span id="source" aria-live="polite"></span><a id="issuer" target="_blank" rel="noreferrer" hidden>Coinbase record ↗</a></div>
+  <section class="hero"><div class="spread"><div><small id="type">Corporate action</small><h2 id="asset">Share equivalents</h2></div>
+    <label class="quantity">Token quantity<input id="qty" value="100" aria-label="Token quantity" inputmode="decimal" maxlength="27"></label></div>
+    <div class="metrics"><div><small>Before application</small><output id="before">—</output><span id="bRatio"></span></div>
+      <div><small>After application</small><output id="after">—</output><span id="aRatio"></span></div></div>
+    <p id="calc" aria-live="polite"></p><p id="identity" hidden></p></section>
+  <section class="panel"><div class="spread"><h2>Onchain timeline <small>KST · UTC+9</small></h2><b id="badge" role="status">Loading</b></div>
+    <div class="timeline"><div><span>Announced on Base</span><strong id="firstTime">—</strong><small id="firstBlock"></small></div>
+      <div><span>Ratio effective</span><strong id="secondTime">—</strong><small id="secondBlock"></small></div></div>
+    <p id="message"></p><div id="receipts"></div>
+    <details id="details" hidden><summary>Verification notes</summary><ul id="issues"></ul></details></section>
+</main>
+<dialog id="receipt"><div class="spread"><h2>Base transaction receipt</h2><button id="close" type="button">Close</button></div>
+  <p id="rpcSource"></p><dl id="fields"></dl><a target="_blank" rel="noreferrer" id="explorer">Open transaction on Blockscout ↗</a>
+  <details><summary>Raw RPC response</summary><pre id="raw"></pre></details></dialog>
+<script src="/reader.js"></script></html>
