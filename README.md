@@ -2,7 +2,9 @@
 
 **A read-only agent that keeps tokenized-stock records right through dividends and splits on Base, and tells other agents when not to act.**
 
-**Live app:** https://f-lab-jd.github.io/recordkeeper/ · **Repo:** https://github.com/f-lab-jd/recordkeeper · **Agent log:** [`app/site/data/agent/`](app/site/data/agent/) (one commit per tick that saw a change)
+**Live app:** https://f-lab-jd.github.io/recordkeeper/ · **Repo:** https://github.com/f-lab-jd/recordkeeper · **Agent log:** [`app/site/data/agent/`](app/site/data/agent/) (one commit per tick)
+
+[![scheduled agent ticks](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml/badge.svg?event=schedule)](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml?query=event%3Aschedule) The agent runs unattended on GitHub Actions every 3 hours (`17 */3 * * *` UTC). Every run, scheduled or manual, passed or failed, is listed in the [run history](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml); the live app shows the scheduled-run count, failures and the current streak.
 
 Coinbase tokenized stocks on Base (B20) never rebase. When a dividend is reinvested or a stock splits, every holder's token balance stays the same and only the token's `uiMultiplier` changes. Base's integration guide lists several traps that follow from this. A pending change is live only while `effectiveAt() > block.timestamp`. A scheduled change matures with no event. The Chainlink NAV feed freezes around corporate actions and outside market hours, and protocols should "never settle or liquidate against a frozen feed". One token does not permanently equal one share.
 

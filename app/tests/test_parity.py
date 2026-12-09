@@ -52,3 +52,26 @@ class Parity(unittest.TestCase):
                 d = guard.decide(intent, f, now)
                 with self.subTest(case=name, intent=intent):
                     self.assertEqual(js[name][intent], [d["verdict"], sorted(r["code"] for r in d["reasons"])])
+
+
+RUNS_NODE = r"""
+const {nextTick, summarizeRuns} = require(process.argv[1]);
+const t = (iso) => nextTick(Date.parse(iso)).toISOString();
+const r = (event, conclusion, status = "completed", created_at = "2026-12-10T00:17:00Z") => ({event, conclusion, status, created_at});
+console.log(JSON.stringify({
+  ticks: [t("2026-12-09T15:57:00Z"), t("2026-12-09T15:17:00Z"), t("2026-12-09T23:30:00Z"), t("2026-12-10T00:00:00Z")],
+  runs: summarizeRuns([r("schedule", null, "in_progress"), r("schedule", "success"), r("workflow_dispatch", "success"),
+    r("schedule", "success"), r("schedule", "failure"), r("schedule", "success", "completed", "2026-12-09T18:17:00Z")]),
+}));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class RunRecord(unittest.TestCase):
+    def test_next_tick_and_run_summary(self):
+        out = json.loads(subprocess.run(["node", "-e", RUNS_NODE, str(APP)], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["ticks"], ["2026-12-09T18:17:00.000Z", "2026-12-09T18:17:00.000Z",
+                                        "2026-12-10T00:17:00.000Z", "2026-12-10T00:17:00.000Z"])
+        # in-progress run ignored; streak stops at the failure; manual runs counted apart
+        self.assertEqual(out["runs"], {"scheduled": 4, "manual": 1, "failed": 1, "streak": 2,
+                                       "firstScheduled": "2026-12-09T18:17:00Z"})

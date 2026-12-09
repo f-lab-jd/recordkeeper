@@ -191,11 +191,49 @@ async function runWallet(e) {
   } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
 }
 
+// Agent run record. The agent runs on GitHub Actions (cron "17 */3 * * *", UTC); GitHub's public run list
+// is the record of each run, including failed ones, which leave no commit behind.
+const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml/runs?per_page=100";
+const RUNS_URL = "https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml";
+
+function nextTick(nowMs) {
+  const d = new Date(nowMs);
+  d.setUTCMinutes(17, 0, 0);
+  d.setUTCHours(d.getUTCHours() - (d.getUTCHours() % 3));
+  while (d.getTime() <= nowMs) d.setUTCHours(d.getUTCHours() + 3);
+  return d;
+}
+
+// runs: GitHub API workflow_runs, newest first. Counts only finished runs.
+function summarizeRuns(runs) {
+  const done = runs.filter((r) => r.status === "completed");
+  const sched = done.filter((r) => r.event === "schedule");
+  let streak = 0;
+  for (const r of sched) { if (r.conclusion !== "success") break; streak++; }
+  return {scheduled: sched.length, manual: done.length - sched.length, failed: done.filter((r) => r.conclusion === "failure").length,
+    streak, firstScheduled: sched.length ? sched[sched.length - 1].created_at : null};
+}
+
+async function renderRuns() {
+  const next = nextTick(Date.now()).toISOString().slice(0, 16).replace("T", " ");
+  const head = `Agent: last tick ${esc(L.read_at)} · next scheduled tick ${next} UTC (every 3 h; GitHub may start scheduled runs late)`;
+  const link = `<a href="${RUNS_URL}">run history</a>`;
+  $("#runs").innerHTML = `${head} · ${link}`;
+  try {
+    const res = await fetch(RUNS_API, {cache: "no-store"});
+    if (!res.ok) return;
+    const s = summarizeRuns((await res.json()).workflow_runs || []);
+    const since = s.firstScheduled ? ` since ${esc(s.firstScheduled.slice(0, 16).replace("T", " "))} UTC` : "";
+    $("#runs").innerHTML = `${head}<br>Runs: <b>${s.scheduled}</b> scheduled${since} · ${s.manual} manual · <b>${s.failed}</b> failed · ` +
+      `<b>${s.streak}</b> consecutive successful scheduled ticks · ${link}`;
+  } catch { /* keep the offline line */ }
+}
+
 async function main() {
   try {
     L = await (await fetch("data/ledger.json", {cache: "no-store"})).json();
   } catch { $("#meta").textContent = "Could not load data/ledger.json. Run: python3 -m recordkeeper watch --once --snapshot site/data/ledger.json"; return; }
-  renderStats(); renderLedger();
+  renderStats(); renderLedger(); renderRuns();
   const opts = Object.entries(L.tokens).sort((x, y) => (x[1].symbol || "").localeCompare(y[1].symbol || ""));
   $("#g-token").innerHTML = opts.map(([a, t]) => `<option value="${a}">${esc(t.symbol)}${t.nav_feed ? "" : " (no feed)"}</option>`).join("");
   const aapl = opts.find(([, t]) => t.symbol === "AAPLc"); if (aapl) $("#g-token").value = aapl[0];
@@ -206,4 +244,4 @@ async function main() {
   $("#wallet").addEventListener("submit", runWallet);
 }
 if (typeof document !== "undefined") main();
-if (typeof module !== "undefined") module.exports = {decide, marketOpen};
+if (typeof module !== "undefined") module.exports = {decide, marketOpen, nextTick, summarizeRuns};
