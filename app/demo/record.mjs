@@ -53,6 +53,8 @@ await page.waitForSelector("#g-out .verdict", {timeout: 30000});
 await wait(2.5);
 await caption("BLOCK: the US market is closed and the NAV feed is frozen. Base's own guide says never liquidate against a frozen feed.");
 await wait(6.5);
+await caption("In market hours it also holds if the feed has not published since the 09:30 ET open: a freeze can start mid-session.");
+await wait(6);
 
 await caption("Rebalance BLNKc? A reverse split is announced but not applied, so share-count targets must wait: HOLD.");
 await page.selectOption("#g-token", {label: "BLNKc (no feed)"});
@@ -63,10 +65,18 @@ await wait(6);
 
 await scrollTo("#ledger-h");
 await page.click("[data-f=applied]");
-await caption("Every applied ratio is checked against its own description and linked to its Base receipt. SNDKc's 8-for-1 split: ×8.");
+await caption("Each token's latest applied ratio is matched to its onchain uiMultiplier (✓ onchain) and linked to its Base receipt. SNDKc 8-for-1: ×8.");
 await wait(6.5);
 await page.click("[data-f=flags]");
 await caption("Anything odd is flagged, not hidden: a +55.88% 'cash dividend' on PMc, and notices waiting 46 to 67 days.");
+await wait(6.5);
+
+await scrollTo("#guard-h");
+await caption("And the guard acts on those flags. Value a PMc position? HOLD until the flagged ratio is confirmed.");
+await page.selectOption("#g-token", {label: "PMc (no feed)"});
+await page.selectOption("#g-intent", "value");
+await page.click("#guard button");
+await page.waitForFunction(() => document.querySelector("#g-out .verdict")?.textContent.includes("PMc"), null, {timeout: 30000});
 await wait(6.5);
 
 await page.goto(`${BASE}/demo/terminal.html`);
@@ -79,7 +89,7 @@ await caption("Other agents call it over MCP. Settle PFEc? BLOCK: no onchain NAV
 await wait(6.5);
 
 await page.goto(`${BASE}/site/`);
-await caption("Recordkeeper: no keys, no transactions, open source. Built on Base for Stocks Maxxing. @buildonbase");
+await caption("Recordkeeper runs every 3 hours on GitHub Actions. No keys, no transactions, open source. f-lab-jd.github.io/recordkeeper");
 await wait(5);
 await caption(null);
 await ctx.close();
