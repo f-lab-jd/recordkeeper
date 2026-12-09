@@ -18,6 +18,9 @@ CASES = [
     ("paused", facts(paused_features=[0]), OPEN),
     ("matured", facts(open_actions=[{"id": "x", "state": "matured_unconfirmed", "effective_at": "t"}]), OPEN),
     ("notice", facts(open_actions=[{"id": "x", "state": "announced", "announced_at": "t"}]), OPEN),
+    ("quiet", facts(feed={"answer": 1.0, "updated_at": OPEN - 19 * 3600}), OPEN),
+    ("flagged", facts(last_applied={"id": "p", "description": "Cash Dividend", "applied_at": "t",
+                                    "check": {"status": "unusual", "note": "x"}}), OPEN),
     ("split", facts(open_actions=[{"id": "s", "state": "announced", "announced_at": "t",
                                    "description": "Reverse Stock Split"}]), OPEN),
 ]

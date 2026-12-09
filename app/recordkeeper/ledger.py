@@ -117,8 +117,31 @@ def ratio_check(description, before, after):
         if ratio > Decimal("1.10"):
             return {"status": "unusual", "note": f"Observed +{(ratio - 1) * 100:.2f}% for a cash dividend, far above "
                     "typical single-payment yields. Verify with the issuer before relying on it."}
-        return {"status": "consistent", "note": f"+{(ratio - 1) * 100:.4f}% share equivalents, plausible for a cash dividend."}
+        return {"status": "consistent", "note": f"+{(ratio - 1) * 100:.4f}% share equivalents: direction and size "
+                "(under +10%) fit a cash dividend. The amount itself is not checked against the payout."}
     return {"status": "unchecked", "note": "No rule for this action type."}
+
+
+def match_onchain(rows, chain):
+    """For each token's most recent applied action, compare the issuer's multiplier_after with the
+    token's current uiMultiplier read at the pinned block. Older applied actions are 'superseded'."""
+    latest = {}
+    for r in rows:
+        if r["state"] == "applied" and (r["token"] not in latest or (r.get("applied_at") or "") > (latest[r["token"]].get("applied_at") or "")):
+            latest[r["token"]] = r
+    for r in rows:
+        if r["state"] != "applied":
+            continue
+        c = chain.get(r["token"]) or {}
+        if r is not latest.get(r["token"]):
+            r["onchain"] = {"status": "superseded"}
+        elif "multiplier_wad" not in c or not r.get("multiplier_after"):
+            r["onchain"] = {"status": "unreadable"}
+        else:
+            onchain = Decimal(c["multiplier_wad"]) / WAD
+            issuer = Decimal(str(r["multiplier_after"]))
+            ok = abs(onchain - issuer) <= onchain * Decimal("1e-12")  # issuer value is a JSON double
+            r["onchain"] = {"status": "match" if ok else "mismatch", "ui_multiplier": str(onchain)}
 
 
 def summarize(rows):
@@ -139,6 +162,8 @@ def summarize(rows):
         "stale_open": sum(r.get("stale", False) for r in open_rows),
         "stale_after_days": round(stale_after / 24, 1),
         "unusual_ratios": sum((r.get("check") or {}).get("status") == "unusual" for r in rows),
+        "onchain_match": sum((r.get("onchain") or {}).get("status") == "match" for r in rows),
+        "onchain_mismatch": sum((r.get("onchain") or {}).get("status") == "mismatch" for r in rows),
         "lag_hours": {"min": lags[0], "median": med, "max": lags[-1]} if lags else None,
     }
 
@@ -147,10 +172,11 @@ def build():
     actions = S.corporate_actions()
     # The list endpoint omits ratios and receipts; fetch the detail record for each action.
     actions = [S.corporate_action(a["id"]) for a in actions]
-    open_tokens = {a["contract_address"] for a in actions if a.get("status") != APPLIED and a.get("contract_address")}
-    block, chain = read_onchain(open_tokens)
+    all_tokens = {a["contract_address"] for a in actions if a.get("contract_address")}
+    block, chain = read_onchain(all_tokens)
     now = block["timestamp"]
     rows = [classify(a, chain.get((a.get("contract_address") or "").lower()), now) for a in actions]
+    match_onchain(rows, chain)
     rows.sort(key=lambda r: (r["state"] == "applied", -(ts(r["announced_at"]) or 0)))
     feeds = S.nav_feeds()
     listed = {t["contract_address"].lower(): t for t in S.tokens()}

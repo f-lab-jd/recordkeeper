@@ -2,7 +2,7 @@
 // decide() mirrors recordkeeper/guard.py; keep the two in sync (tests cover the Python side).
 "use strict";
 const RPC = "https://mainnet.base.org";
-const SEL = {ui: "0xa60bf13d", next: "0xdc767007", eff: "0x97a4064f", bal: "0x70a08231", balUI: "0x437a9958", round: "0xfeaf968c"};
+const SEL = {ui: "0xa60bf13d", next: "0xdc767007", eff: "0x97a4064f", bal: "0x70a08231", balUI: "0x437a9958", round: "0xfeaf968c", dec: "0x313ce567"};
 const DOCS = "https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks";
 const SEV = {ALLOW: 0, HOLD: 1, BLOCK: 2};
 const WAD = 10n ** 18n;
@@ -51,6 +51,12 @@ function marketOpen(now) {
   return !["Sat", "Sun"].includes(parts.weekday) && m >= 570 && m < 960;
 }
 
+function sessionOpen(now) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", hour: "2-digit", minute: "2-digit",
+    second: "2-digit", hourCycle: "h23"}).formatToParts(new Date(now * 1000)).map((x) => [x.type, x.value]));
+  return now - (Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second)) + 570 * 60;
+}
+
 function decide(intent, f, now) {
   const reasons = [];
   const add = (verdict, code, reason, intents) => { if (intents.includes(intent)) reasons.push({verdict, code, reason}); };
@@ -75,10 +81,18 @@ function decide(intent, f, now) {
     if (marketOpen(now) && age > 25 * 3600) {
       add("BLOCK", "feed_stale", `Market is open but the NAV feed last updated ${h}h ago (heartbeat is 24h): treat it as frozen.`, PRICE);
       add("HOLD", "feed_stale", `NAV feed is ${h}h old during market hours.`, ["value", "rebalance"]);
+    } else if (marketOpen(now) && feed.updated_at < sessionOpen(now)) {
+      add("HOLD", "feed_quiet_session", `Market is open but the NAV feed has not published since today's 09:30 ET open (last update ${h}h ago). It may be paused for a corporate action or the price may not have moved 0.5%; wait for a fresh round before settling.`, PRICE);
     } else if (!marketOpen(now)) {
       add("BLOCK", "feed_offhours", `US market is closed; the NAV feed holds its last value (${feed.answer} from ${h}h ago). Base docs: never settle or liquidate against a frozen feed.`, PRICE);
       add("ALLOW", "feed_offhours", `Off-hours value ${feed.answer} is ${h}h old; label it as such.`, ["value"]);
     }
+  }
+  const last = f.last_applied;
+  if (last && last.check?.status === "unusual") {
+    const t = `The latest applied ratio for this token (${last.description}, ${last.applied_at}, ${last.id}) is flagged: ${last.check.note}`;
+    add("HOLD", "ratio_flagged", t + " Hold valuation-dependent actions until it is confirmed.", ["liquidate", "settle", "value"]);
+    add("ALLOW", "ratio_flagged", t + " Show the share count with this warning.", ["display", "rebalance"]);
   }
   for (const a of f.open_actions || []) {
     if (a.state === "matured_unconfirmed") add("HOLD", "matured_unconfirmed", `An onchain schedule matured at ${a.effective_at} but Coinbase still lists ${a.id} as ANNOUNCED; the feed may stay paused until confirmed.`, ["liquidate", "settle", "rebalance"]);
@@ -111,9 +125,12 @@ function renderStats() {
 function renderLedger() {
   const rows = L.rows.filter((r) => filter === "all" || (filter === "open" && r.state !== "applied") ||
     (filter === "applied" && r.state === "applied") || (filter === "splits" && /split/i.test(r.description)) ||
-    (filter === "flags" && (r.stale || r.check?.status === "unusual")));
+    (filter === "flags" && (r.stale || r.check?.status === "unusual" || r.onchain?.status === "mismatch")));
   $("#ledger tbody").innerHTML = rows.map((r) => {
-    const change = r.state === "applied" ? `×${Number(r.multiplier_after / r.multiplier_before).toFixed(6)}` :
+    const os = r.onchain?.status;
+    const oc = os === "match" ? ` <span class="hint">✓ onchain</span>` : os === "mismatch" ? ` <span class="flag">⚑ onchain mismatch</span>` :
+      os === "unreadable" ? ` <span class="hint">onchain unreadable</span>` : "";
+    const change = r.state === "applied" ? `×${Number(r.multiplier_after / r.multiplier_before).toFixed(6)}${oc}` :
       r.state === "scheduled" ? `→ ${r.scheduled_multiplier} at ${esc(r.effective_at)}` : `waiting ${r.age_days} d`;
     const flags = [r.stale ? `stale: ${r.age_days} days without a ratio change` : "",
       r.check?.status === "unusual" ? r.check.note : ""].filter(Boolean).map((t) => `<span class="flag">⚑ ${esc(t)}</span>`).join("");
@@ -130,12 +147,14 @@ async function runGuard(e) {
   try {
     const info = L.tokens[addr], b = await pinnedBlock();
     const calls = [call(addr, SEL.ui, b.tag), call(addr, SEL.next, b.tag), call(addr, SEL.eff, b.tag)];
-    if (info.nav_feed) calls.push(call(info.nav_feed, SEL.round, b.tag));
+    if (info.nav_feed) calls.push(call(info.nav_feed, SEL.round, b.tag), call(info.nav_feed, SEL.dec, b.tag));
     const r = await rpc(calls);
     const chain = r.slice(0, 3).some((x) => !x) ? null : {cur: word(r[0]), next: word(r[1]), eff: word(r[2])};
-    const feed = !info.nav_feed ? null : !r[3] ? {error: true} : {answer: Number(word(r[3], 1)) / 1e8, updated_at: Number(word(r[3], 3))};
+    const feed = !info.nav_feed ? null : (!r[3] || !r[4]) ? {error: true} :
+      {answer: Number(word(r[3], 1)) / 10 ** Number(word(r[4])), updated_at: Number(word(r[3], 3))};
     const open = L.rows.filter((x) => x.token === addr && x.state !== "applied");
-    const d = decide(intent, {chain, feed, open_actions: open, paused_features: info.paused_features, applied_lag_median_h: L.summary.lag_hours?.median}, b.now);
+    const lastApplied = L.rows.filter((x) => x.token === addr && x.state === "applied").sort((x, y) => (x.applied_at || "").localeCompare(y.applied_at || "")).pop() || null;
+    const d = decide(intent, {chain, feed, open_actions: open, last_applied: lastApplied, paused_features: info.paused_features, applied_lag_median_h: L.summary.lag_hours?.median}, b.now);
     let pos = "";
     const raw = $("#g-raw").value.trim();
     if (chain && /^\d+(\.\d+)?$/.test(raw)) {

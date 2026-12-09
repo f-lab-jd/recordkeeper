@@ -8,7 +8,7 @@ Recordkeeper turns those rules into something an agent can call.
 
 | What | How |
 |---|---|
-| **Ledger** | Every action from the Coinbase Tokenized Stocks API, cross-checked against `uiMultiplier` / `newUIMultiplier` / `effectiveAt` read at one pinned Base block. States: `applied`, `scheduled`, `matured_unconfirmed`, `announced` (flagged `stale` when it waits far longer than applied actions did). |
+| **Ledger** | Every action from the Coinbase Tokenized Stocks API, read alongside `uiMultiplier` / `newUIMultiplier` / `effectiveAt` for every token at one pinned Base block; each token's latest applied ratio is compared with its onchain `uiMultiplier` (`match` / `mismatch` / `unreadable`, older rows `superseded`). States: `applied`, `scheduled`, `matured_unconfirmed`, `announced` (flagged `stale` when it waits far longer than applied actions did). |
 | **Ratio check** | Each applied ratio is compared with the action's own description: "8-for-1" should be ×8, a reverse split should shrink share equivalents, and a cash dividend should be a small increase. Outliers are flagged for review and never silently corrected. |
 | **Guard** (`check_intent`) | `liquidate`, `settle`, `rebalance`, `value` or `display` a token right now → **ALLOW / HOLD / BLOCK**, with reasons that cite the rule and the evidence. |
 | **Agent loop** | Each tick diffs the ledger against the previous one, then writes alerts (`alerts.jsonl`) and a digest with share-equivalent changes and action items for the holdings you watch. |
@@ -26,7 +26,7 @@ Read-only by design: no private keys, no signing, no transactions, no API keys, 
 - **1** applied "Cash Dividend" (PMc) raised share equivalents by **+55.88%**. The onchain `uiMultiplier` (1.558821…) matches the issuer record, and Recordkeeper flags it as unusual for its description.
 - Only **5 of 74** of these tokens have an onchain Chainlink NAV feed, so for the rest the guard blocks onchain settlement.
 
-The applied ratios for JNJc, PFEc, SNDKc, PMc and AAPLc were checked against the onchain `uiMultiplier`, and all five match.
+Every token's latest applied ratio is compared with its onchain `uiMultiplier` on each run; the counts are in `summary.onchain_match` / `onchain_mismatch` of the snapshot (Dec 9, block 68,057,593: 15 match, 0 mismatch). JNJc, PFEc, SNDKc, PMc and AAPLc were also checked by hand.
 
 ## Run it
 
@@ -40,7 +40,7 @@ python3 -m recordkeeper watch --portfolio portfolio.example.json --snapshot site
 python3 -m recordkeeper replay --start 2026-12-01T00:00:00Z --portfolio portfolio.example.json     # replay recorded history
 python3 -m recordkeeper mcp                                    # MCP server on stdio
 python3 -m http.server -d site 8000                            # web app at http://127.0.0.1:8000
-python3 -m unittest discover -s tests -t .                     # 25 tests, offline
+python3 -m unittest discover -s tests -t .                     # 28 tests, offline
 ```
 
 MCP client config:
@@ -53,18 +53,20 @@ MCP client config:
 
 ## Guard rules
 
-| Condition (live) | liquidate / settle | rebalance | value | display |
+| Condition |  liquidate / settle | rebalance | value | display |
 |---|---|---|---|---|
 | TRANSFER paused (`paused_features` has 0) | BLOCK | BLOCK | — | — |
 | Scheduled multiplier change (`effectiveAt > now`) | HOLD | HOLD | ALLOW + both share counts | ALLOW + both share counts |
 | Schedule matured, issuer not yet APPLIED | HOLD | HOLD | — | — |
 | No onchain NAV feed | BLOCK | — | HOLD | — |
 | NAV feed > 25 h old in market hours | BLOCK | HOLD | HOLD | — |
+| Market open, but no NAV round since today's 09:30 ET open | HOLD | — | — | — |
 | US market closed (feed holds last value) | BLOCK | — | ALLOW, labelled | — |
+| Latest applied ratio flagged unusual (e.g. PMc) | HOLD | ALLOW + warning | HOLD | ALLOW + warning |
 | Split announced, not applied | — | HOLD | — | — |
 | Any other open notice | ALLOW + note | ALLOW + note | ALLOW + note | ALLOW + note |
 
-Market hours are Mon–Fri 09:30–16:00 New York time. Exchange holidays are not modelled. Source: [Base tokenized-stock integration guide](https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks).
+Multipliers, schedules and NAV feeds (with `decimals()`) are read from Base at decision time. The action list, `paused_features` and the feed list come from the Coinbase API via the latest agent snapshot, which the scheduled workflow refreshes every 3 hours once the repo is public. Market hours are Mon–Fri 09:30–16:00 New York time. Exchange holidays are not modelled. Source: [Base tokenized-stock integration guide](https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks).
 
 ## Layout
 

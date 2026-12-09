@@ -19,6 +19,7 @@ EFFECTIVE_AT = "0x97a4064f"       # effectiveAt()
 BALANCE_OF = "0x70a08231"         # balanceOf(address)
 BALANCE_OF_UI = "0x437a9958"      # balanceOfUI(address)
 LATEST_ROUND = "0xfeaf968c"       # latestRoundData()
+DECIMALS = "0x313ce567"           # decimals()
 
 
 class SourceError(Exception):

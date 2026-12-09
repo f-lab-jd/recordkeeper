@@ -1,9 +1,10 @@
-# Refreshes the web app's ledger snapshot from public, read-only sources.
-# Uses only the built-in GITHUB_TOKEN to commit app/site/data/ledger.json. No other secrets.
+# Runs one Recordkeeper agent tick from public, read-only sources and commits its output:
+# the ledger snapshot, the agent state, its alerts (append-only) and the latest digest.
+# The commit history is the public, dated record of what the agent saw. Uses only GITHUB_TOKEN.
 name: refresh-ledger
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,12 +21,14 @@ jobs:
       - name: Test
         working-directory: app
         run: python -m unittest discover -s tests -t .
-      - name: Build ledger
+      - name: Agent tick
         working-directory: app
-        run: python -m recordkeeper ledger --out site/data/ledger.json
+        run: >
+          python -m recordkeeper watch --once --portfolio portfolio.example.json
+          --state site/data/agent-state.json --out site/data/agent --snapshot site/data/ledger.json
       - name: Commit if changed
         run: |
           git config user.name "recordkeeper-bot"
           git config user.email "recordkeeper-bot@users.noreply.github.com"
-          git add app/site/data/ledger.json
-          if ! git diff --cached --quiet; then git commit -m "Refresh ledger snapshot" && git push; fi
+          git add app/site/data
+          if ! git diff --cached --quiet; then git commit -m "Agent tick $(date -u +%Y-%m-%dT%H:%MZ)" && git push; fi

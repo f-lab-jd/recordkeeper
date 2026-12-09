@@ -36,6 +36,12 @@ def market_open(now):
     return t.weekday() < 5 and 570 <= minutes < 960
 
 
+def session_open(now):
+    """Unix time of today's 09:30 New York open (meaningful only while market_open(now))."""
+    t = datetime.fromtimestamp(now, NY)
+    return int(t.replace(hour=9, minute=30, second=0, microsecond=0).timestamp())
+
+
 def decide(intent, facts, now):
     """Pure function. facts: token, chain, feed, open_actions, paused_features, applied_lag_median_h."""
     if intent not in INTENTS:
@@ -81,12 +87,24 @@ def decide(intent, facts, now):
             add("BLOCK", "feed_stale", f"Market is open but the NAV feed last updated {hours}h ago "
                 "(heartbeat is 24h): treat it as frozen.", price_intents)
             add("HOLD", "feed_stale", f"NAV feed is {hours}h old during market hours.", {"value", "rebalance"})
+        elif market_open(now) and feed["updated_at"] < session_open(now):
+            add("HOLD", "feed_quiet_session", f"Market is open but the NAV feed has not published since today's "
+                f"09:30 ET open (last update {hours}h ago). It may be paused for a corporate action or the price "
+                "may not have moved 0.5%; wait for a fresh round before settling.", price_intents)
         elif not market_open(now):
             add("BLOCK", "feed_offhours", f"US market is closed; the NAV feed holds its last value "
                 f"({feed['answer']} from {hours}h ago). Base docs: never settle or liquidate against a "
                 "frozen feed.", price_intents)
             add("ALLOW", "feed_offhours", f"Off-hours value {feed['answer']} is {hours}h old; label it as such.",
                 {"value"})
+
+    last = facts.get("last_applied")
+    if last and (last.get("check") or {}).get("status") == "unusual":
+        text = (f"The latest applied ratio for this token ({last.get('description')}, {last.get('applied_at')}, "
+                f"{last['id']}) is flagged: {last['check']['note']}")
+        add("HOLD", "ratio_flagged", text + " Hold valuation-dependent actions until it is confirmed.",
+            {"liquidate", "settle", "value"})
+        add("ALLOW", "ratio_flagged", text + " Show the share count with this warning.", {"display", "rebalance"})
 
     for a in facts.get("open_actions") or []:
         if a.get("state") == "matured_unconfirmed":
@@ -110,10 +128,10 @@ def decide(intent, facts, now):
 
 
 def read_feed(feed_address, block_tag):
-    (r,) = S.rpc_batch([S.eth_call(feed_address, S.LATEST_ROUND, block_tag)])
-    if isinstance(r, Exception):
-        return {"address": feed_address, "error": str(r)}
-    return {"address": feed_address, "answer": S.word(r, 1) / 1e8, "updated_at": S.word(r, 3)}
+    r, dec = S.rpc_batch([S.eth_call(feed_address, S.LATEST_ROUND, block_tag), S.eth_call(feed_address, S.DECIMALS, block_tag)])
+    if isinstance(r, Exception) or isinstance(dec, Exception):
+        return {"address": feed_address, "error": "feed read failed"}
+    return {"address": feed_address, "answer": S.word(r, 1) / 10 ** S.word(dec), "updated_at": S.word(r, 3)}
 
 
 def find_token(query):
@@ -138,14 +156,16 @@ def gather(query, ledger=None):
     feeds = S.nav_feeds()
     feed = read_feed(feeds[address], tag) if address in feeds else None
     actions = [a for a in S.corporate_actions() if (a.get("contract_address") or "").lower() == address]
-    open_actions = [classify(S.corporate_action(a["id"]), chain, now) for a in actions
-                    if a.get("status") != "CORPORATE_ACTION_STATUS_APPLIED"]
+    rows = [classify(S.corporate_action(a["id"]), chain, now) for a in actions]
+    open_actions = [r for r in rows if r["state"] != "applied"]
+    applied = sorted((r for r in rows if r["state"] == "applied"), key=lambda r: r.get("applied_at") or "")
     med = (ledger or {}).get("summary", {}).get("lag_hours", {}) or {}
     return {
         "token": {"symbol": token.get("symbol"), "address": address, "name": token.get("name"),
                   "decimals": token.get("decimals")},
         "block": block["number"], "now": now,
         "chain": chain, "feed": feed, "open_actions": open_actions,
+        "last_applied": applied[-1] if applied else None,
         "paused_features": token.get("paused_features") or [],
         "applied_lag_median_h": med.get("median"),
     }

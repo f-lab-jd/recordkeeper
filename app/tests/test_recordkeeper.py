@@ -52,6 +52,20 @@ class Classify(unittest.TestCase):
         self.assertEqual(ledger.classify(action(), {"error": "x"}, OPEN)["state"], "announced")
 
 
+class OnchainMatch(unittest.TestCase):
+    def test_latest_applied_compared_older_superseded(self):
+        old = ledger.classify(action("CORPORATE_ACTION_STATUS_APPLIED", id="o", applied_at="2026-10-01T00:00:00Z",
+                                     multiplier_before=1, multiplier_after=1.01), None, OPEN)
+        new = ledger.classify(action("CORPORATE_ACTION_STATUS_APPLIED", id="n", applied_at="2026-11-01T00:00:00Z",
+                                     multiplier_before=1.01, multiplier_after=1.0201), None, OPEN)
+        tok = old["token"]
+        ledger.match_onchain([old, new], {tok: {"multiplier_wad": str(1020100000000000000)}})
+        self.assertEqual(old["onchain"]["status"], "superseded")
+        self.assertEqual(new["onchain"]["status"], "match")
+        ledger.match_onchain([new], {tok: {"multiplier_wad": str(10 ** 18)}})
+        self.assertEqual(new["onchain"]["status"], "mismatch")
+
+
 class RatioCheck(unittest.TestCase):
     def test_split(self):
         self.assertEqual(ledger.ratio_check("8-for-1 Stock Split", 1, 8)["status"], "consistent")
@@ -110,6 +124,19 @@ class Guard(unittest.TestCase):
                                  "description": "Reverse Stock Split"}])
         self.assertEqual(guard.decide("rebalance", f, OPEN)["verdict"], "HOLD")
         self.assertEqual(guard.decide("liquidate", f, OPEN)["verdict"], "ALLOW")
+
+    def test_quiet_feed_since_open_holds_settlement(self):
+        # Tue 10:00 ET, feed last published Mon 15:00 ET (< 25h ago but before today's open)
+        f = facts(feed={"answer": 1.0, "updated_at": OPEN - 19 * 3600})
+        d = guard.decide("liquidate", f, OPEN)
+        self.assertEqual(d["verdict"], "HOLD")
+        self.assertIn("feed_quiet_session", [r["code"] for r in d["reasons"]])
+
+    def test_flagged_ratio_holds_value_but_not_display(self):
+        last = {"id": "p", "description": "Cash Dividend", "applied_at": "t",
+                "check": {"status": "unusual", "note": "+55.88%"}}
+        self.assertEqual(guard.decide("value", facts(last_applied=last), OPEN)["verdict"], "HOLD")
+        self.assertEqual(guard.decide("display", facts(last_applied=last), OPEN)["verdict"], "ALLOW")
 
     def test_matured_unconfirmed_holds(self):
         f = facts(open_actions=[{"id": "x", "state": "matured_unconfirmed", "effective_at": "2026-12-08T00:00:00Z"}])
