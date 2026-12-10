@@ -90,9 +90,10 @@ console.log(JSON.stringify({
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class RunLine(unittest.TestCase):
-    def test_no_scheduled_runs_reads_as_none_yet_not_zeros(self):
+    def test_no_scheduled_runs_says_manual_and_makes_no_schedule_claim(self):
         out = json.loads(subprocess.run(["node", "-e", LINE_NODE, str(APP)], capture_output=True, text=True, check=True).stdout)
-        self.assertEqual(out["none"], "Agent runs: 2 manual runs, 0 failed. Scheduled runs: none yet; next scheduled tick 12/10 06:17 UTC.")
+        self.assertEqual(out["none"], "Agent runs so far: 2 manual runs (started by hand), 0 failed. A 3-hour schedule is configured, "
+                                       "but GitHub has not fired a scheduled run for this repository yet.")
         self.assertIn("<b>3</b> scheduled since 12/10 06:17 UTC", out["some"])
         self.assertIn("latest <b>3</b> scheduled ticks in a row succeeded", out["some"])
         self.assertEqual(out["ago"], ["15 h ago", "10 min ago"])

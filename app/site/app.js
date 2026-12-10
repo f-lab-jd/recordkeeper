@@ -227,19 +227,20 @@ function ago(iso, nowMs) {
 }
 const utc = (d) => `${d.toISOString().slice(5, 10).replace("-", "/")} ${d.toISOString().slice(11, 16)} UTC`;
 
-// Plain-words run line. With no scheduled run yet it says so instead of printing a row of zeros.
+// Plain-words run line. Until GitHub fires a scheduled run, it says the runs were manual and makes no schedule claim.
 function runsLine(s, nextMs) {
   const next = `next scheduled tick ${utc(new Date(nextMs))}`;
   const manual = `${s.manual} manual run${s.manual === 1 ? "" : "s"}`;
   const failed = `${s.failed} failed`;
-  if (!s.scheduled) return `Agent runs: ${manual}, ${failed}. Scheduled runs: none yet; ${next}.`;
+  if (!s.scheduled) return `Agent runs so far: ${manual} (started by hand), ${failed}. A 3-hour schedule is configured, ` +
+    `but GitHub has not fired a scheduled run for this repository yet.`;
   return `Agent runs: <b>${s.scheduled}</b> scheduled since ${utc(new Date(s.firstScheduled))}, ${manual}, <b>${failed}</b>; ` +
     `latest <b>${s.streak}</b> scheduled tick${s.streak === 1 ? "" : "s"} in a row succeeded; ${next}.`;
 }
 
 async function renderRuns() {
   const now = Date.now(), link = `<a href="${RUNS_URL}">Run history</a>.`;
-  $("#runs").innerHTML = `Agent: every 3 hours on GitHub Actions; next scheduled tick ${utc(nextTick(now))}. ${link}`;
+  $("#runs").innerHTML = `Agent: runs on GitHub Actions. ${link}`;
   try {
     const res = await fetch(RUNS_API, {cache: "no-store"});
     if (!res.ok) return;
