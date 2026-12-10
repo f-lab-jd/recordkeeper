@@ -17,6 +17,7 @@
     and tells agents when <em>not</em> to liquidate, settle or rebalance.</p>
   <p class="meta" id="meta">Loading the ledger…</p>
   <p class="meta" id="runs"></p>
+  <p class="meta">Read-only · <a href="https://github.com/f-lab-jd/recordkeeper">Source &amp; MCP server</a> · <a href="data/agent/digest.md">Latest digest</a> · <a href="data/agent/alerts.jsonl">Alert log</a> · Builder Code <code>bc_0v8rodks</code> (0 tx, read-only)</p>
 </header>
 
 <main class="wrap">
@@ -39,6 +40,13 @@
       <label>Raw tokens <input id="g-raw" inputmode="decimal" value="12.5" size="8"></label>
       <button type="submit">Check</button>
     </form>
+    <div class="presets" role="group" aria-label="Quick scenarios">
+      <span class="hint">Try:</span>
+      <button type="button" data-sym="AAPLc" data-intent="liquidate" data-raw="12.5">AAPLc · liquidate</button>
+      <button type="button" data-sym="BLNKc" data-intent="rebalance" data-raw="10">BLNKc · rebalance (split)</button>
+      <button type="button" data-sym="PMc" data-intent="value" data-raw="10">PMc · value (flagged)</button>
+      <button type="button" data-sym="PFEc" data-intent="settle" data-raw="40">PFEc · settle (no feed)</button>
+    </div>
     <div id="g-out" aria-live="polite"></div>
   </section>
 

@@ -10,11 +10,11 @@ Rules come from https://docs.base.org/build-on-base/integrate-defi/list-tokenize
   * paused_features 0 = TRANSFER paused
 """
 from datetime import datetime, timezone
-from decimal import ROUND_DOWN, Decimal
+from decimal import InvalidOperation, ROUND_DOWN, Decimal
 from zoneinfo import ZoneInfo
 
 from . import sources as S
-from .ledger import WAD, classify, iso
+from .ledger import WAD, classify, iso, match_onchain
 
 INTENTS = {
     "liquidate": "Sell or seize collateral priced by the NAV feed",
@@ -80,6 +80,9 @@ def decide(intent, facts, now):
         add("HOLD", "no_nav_feed", "No onchain NAV feed; value only from a disclosed offchain source.", {"value"})
     elif "error" in feed:
         add("BLOCK", "feed_unreadable", "The NAV feed could not be read.", price_intents | {"value"})
+    elif feed.get("answer") is None or feed["answer"] <= 0 or not feed.get("updated_at") or feed["updated_at"] <= 0 or feed.get("round_id") == 0:
+        add("BLOCK", "feed_invalid", "The NAV feed returned an invalid price or zero timestamp; treat it as unusable.",
+            price_intents | {"value"})
     else:
         age = now - feed["updated_at"]
         hours = round(age / 3600, 1)
@@ -99,6 +102,12 @@ def decide(intent, facts, now):
                 {"value"})
 
     last = facts.get("last_applied")
+    if last and (last.get("onchain") or {}).get("status") == "mismatch":
+        text = (f"The latest applied ratio for this token ({last.get('description')}, {last.get('applied_at')}, "
+                f"{last['id']}) does not match onchain uiMultiplier ({last['onchain'].get('ui_multiplier')}).")
+        add("BLOCK", "onchain_mismatch", text + " Do not settle, liquidate, rebalance or mark value until reconciled.",
+            {"liquidate", "settle", "rebalance", "value"})
+        add("HOLD", "onchain_mismatch", text + " Warn holders before displaying share equivalents.", {"display"})
     if last and (last.get("check") or {}).get("status") == "unusual":
         text = (f"The latest applied ratio for this token ({last.get('description')}, {last.get('applied_at')}, "
                 f"{last['id']}) is flagged: {last['check']['note']}")
@@ -131,7 +140,13 @@ def read_feed(feed_address, block_tag):
     r, dec = S.rpc_batch([S.eth_call(feed_address, S.LATEST_ROUND, block_tag), S.eth_call(feed_address, S.DECIMALS, block_tag)])
     if isinstance(r, Exception) or isinstance(dec, Exception):
         return {"address": feed_address, "error": "feed read failed"}
-    return {"address": feed_address, "answer": S.word(r, 1) / 10 ** S.word(dec), "updated_at": S.word(r, 3)}
+    try:
+        round_id = S.word(r, 0)
+        answer = S.signed_word(r, 1) / 10 ** S.word(dec)
+        updated_at = S.word(r, 3)
+    except S.SourceError:
+        return {"address": feed_address, "error": "feed read failed"}
+    return {"address": feed_address, "round_id": round_id, "answer": answer, "updated_at": updated_at}
 
 
 def find_token(query):
@@ -150,13 +165,19 @@ def gather(query, ledger=None):
     tag = hex(block["number"])
     now = block["timestamp"]
     reads = S.rpc_batch([S.eth_call(address, s, tag) for s in (S.UI_MULTIPLIER, S.NEW_UI_MULTIPLIER, S.EFFECTIVE_AT)])
-    chain = {"error": "read failed"} if any(isinstance(x, Exception) for x in reads) else {
-        "multiplier_wad": str(S.word(reads[0])), "scheduled_wad": str(S.word(reads[1])),
-        "effective_at": S.word(reads[2])}
+    if any(isinstance(x, Exception) for x in reads):
+        chain = {"error": "read failed"}
+    else:
+        try:
+            chain = {"multiplier_wad": str(S.word(reads[0])), "scheduled_wad": str(S.word(reads[1])),
+                     "effective_at": S.word(reads[2])}
+        except S.SourceError:
+            chain = {"error": "read failed"}
     feeds = S.nav_feeds()
     feed = read_feed(feeds[address], tag) if address in feeds else None
     actions = [a for a in S.corporate_actions() if (a.get("contract_address") or "").lower() == address]
     rows = [classify(S.corporate_action(a["id"]), chain, now) for a in actions]
+    match_onchain(rows, {address: chain})
     open_actions = [r for r in rows if r["state"] != "applied"]
     applied = sorted((r for r in rows if r["state"] == "applied"), key=lambda r: r.get("applied_at") or "")
     med = (ledger or {}).get("summary", {}).get("lag_hours", {}) or {}
@@ -173,12 +194,18 @@ def gather(query, ledger=None):
 
 def position(facts, raw_units):
     """Share equivalents for a raw token amount now and after any scheduled update (presentation only)."""
+    try:
+        raw = Decimal(str(raw_units))
+    except (InvalidOperation, ValueError) as e:
+        raise ValueError("raw_amount must be a finite non-negative number") from e
+    if not raw.is_finite() or raw.is_signed():
+        raise ValueError("raw_amount must be a finite non-negative number")
     chain = facts["chain"]
     cur = Decimal(chain["multiplier_wad"]) / WAD
-    out = {"raw": str(raw_units), "share_equivalents": str((Decimal(raw_units) * cur).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))}
+    out = {"raw": str(raw_units), "share_equivalents": str((raw * cur).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))}
     if int(chain["effective_at"]) > facts["now"] and chain["scheduled_wad"] != chain["multiplier_wad"]:
         new = Decimal(chain["scheduled_wad"]) / WAD
-        out.update(after_scheduled=str((Decimal(raw_units) * new).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)),
+        out.update(after_scheduled=str((raw * new).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)),
                    effective_at=iso(int(chain["effective_at"])))
     return out
 
@@ -194,8 +221,14 @@ def wallet_positions(address, token_addresses):
         raw, ui = res[2 * i], res[2 * i + 1]
         if isinstance(raw, Exception) or isinstance(ui, Exception):
             unread.append(t)  # unknown, not zero
-        elif S.word(raw):
-            held.append({"token": t, "raw": str(S.word(raw)), "ui": str(S.word(ui))})
+            continue
+        try:
+            raw_val, ui_val = S.word(raw), S.word(ui)
+        except S.SourceError:
+            unread.append(t)
+            continue
+        if raw_val:
+            held.append({"token": t, "raw": str(raw_val), "ui": str(ui_val)})
     return {"held": held, "unreadable": unread}
 
 

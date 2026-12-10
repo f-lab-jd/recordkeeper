@@ -4,6 +4,7 @@ It never trades or signs. Its output is what a human or another agent needs to k
 what changed, which receipts prove it, how share equivalents moved, and which actions to pause.
 """
 import json
+import os
 from copy import deepcopy
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
@@ -80,6 +81,10 @@ def run_once(curr, state_path, portfolio, out_dir):
     """One agent tick. Reads the previous snapshot, writes alerts and a digest, stores the new snapshot."""
     state_path, out_dir = Path(state_path), Path(out_dir)
     prev = json.loads(state_path.read_text()) if state_path.is_file() else None
+    if (prev and not curr.get("replay") and not prev.get("replay")
+            and curr.get("block") is not None and prev.get("block") is not None
+            and curr["block"] < prev["block"]):
+        raise ValueError(f"refusing to regress ledger state from block {prev['block']} to {curr['block']}")
     alerts = diff(prev, curr) if prev else []  # first tick only stores the baseline
     holdings = (portfolio or {}).get("holdings", {})
     policy = (portfolio or {}).get("policy", {})
@@ -91,7 +96,9 @@ def run_once(curr, state_path, portfolio, out_dir):
             f.write(json.dumps({k: v for k, v in a.items() if k != "row"}) + "\n")
     (out_dir / "digest.md").write_text(digest(curr, alerts, holdings, first_run=prev is None))
     state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps(curr))
+    tmp = state_path.with_suffix(state_path.suffix + ".tmp")
+    tmp.write_text(json.dumps(curr))
+    os.replace(tmp, state_path)
     return alerts
 
 

@@ -6,7 +6,7 @@ const SEL = {ui: "0xa60bf13d", next: "0xdc767007", eff: "0x97a4064f", bal: "0x70
 const DOCS = "https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks";
 const SEV = {ALLOW: 0, HOLD: 1, BLOCK: 2};
 const WAD = 10n ** 18n;
-let L = null, filter = "open", showAll = false;
+let L = null, filter = "open", showAll = false, guardSeq = 0;
 const PAGE = 10;
 
 const $ = (s) => document.querySelector(s);
@@ -17,7 +17,16 @@ const fmtWad = (w, dp = 6) => {
   const s = (w * 10n ** BigInt(dp) / WAD).toString().padStart(dp + 1, "0");
   return (neg ? "-" : "") + s.slice(0, -dp) + "." + s.slice(-dp);
 };
-const word = (hex, i = 0) => BigInt("0x" + (hex.slice(2).slice(i * 64, (i + 1) * 64) || "0"));
+const word = (hex, i = 0) => {
+  if (typeof hex !== "string") return null;
+  const raw = hex.startsWith("0x") ? hex.slice(2) : hex;
+  const chunk = raw.slice(i * 64, (i + 1) * 64);
+  return chunk.length === 64 && /^[0-9a-fA-F]{64}$/.test(chunk) ? BigInt("0x" + chunk) : null;
+};
+const signedWord = (hex, i = 0) => {
+  const v = word(hex, i);
+  return v === null ? null : v >= (1n << 255n) ? v - (1n << 256n) : v;
+};
 
 async function rpc(calls) {
   const out = [];
@@ -31,7 +40,9 @@ async function rpc(calls) {
       await new Promise((r) => setTimeout(r, 800 * 2 ** t));
     }
     if (!res.ok) throw new Error(`Base RPC returned HTTP ${res.status}`);
-    const byId = Object.fromEntries((await res.json()).map((r) => [r.id, r]));
+    const payload = await res.json();
+    if (!Array.isArray(payload)) throw new Error(`Base RPC rejected batch: ${payload?.error?.message || "unexpected response"}`);
+    const byId = Object.fromEntries(payload.map((r) => [r.id, r]));
     chunk.forEach((_, id) => out.push(byId[id]?.result ?? null));
     if (i + 9 < calls.length) await new Promise((r) => setTimeout(r, 250)); // stay under public RPC limits
   }
@@ -41,7 +52,9 @@ const call = (to, data, tag) => ["eth_call", [{to, data}, tag]];
 
 async function pinnedBlock() {
   const [n] = await rpc([["eth_blockNumber", []]]);
+  if (!n) throw new Error("Base RPC did not return block number");
   const [b] = await rpc([["eth_getBlockByNumber", ["0x" + (BigInt(n) - 3n).toString(16), false]]]);
+  if (!b?.number || !b?.timestamp) throw new Error("Base RPC did not return pinned block");
   return {tag: b.number, number: Number(BigInt(b.number)), now: Number(BigInt(b.timestamp))};
 }
 
@@ -77,7 +90,9 @@ function decide(intent, f, now) {
     add("BLOCK", "no_nav_feed", "No Chainlink NAV feed is configured for this token, so there is no onchain reference price to settle against.", PRICE);
     add("HOLD", "no_nav_feed", "No onchain NAV feed; value only from a disclosed offchain source.", ["value"]);
   } else if (feed.error) add("BLOCK", "feed_unreadable", "The NAV feed could not be read.", [...PRICE, "value"]);
-  else {
+  else if (feed.answer === null || feed.answer === undefined || feed.answer <= 0 || !feed.updated_at || feed.updated_at <= 0 || feed.round_id === 0) {
+    add("BLOCK", "feed_invalid", "The NAV feed returned an invalid price or zero timestamp; treat it as unusable.", [...PRICE, "value"]);
+  } else {
     const age = now - feed.updated_at, h = (age / 3600).toFixed(1);
     if (marketOpen(now) && age > 25 * 3600) {
       add("BLOCK", "feed_stale", `Market is open but the NAV feed last updated ${h}h ago (heartbeat is 24h): treat it as frozen.`, PRICE);
@@ -90,6 +105,11 @@ function decide(intent, f, now) {
     }
   }
   const last = f.last_applied;
+  if (last && last.onchain?.status === "mismatch") {
+    const t = `The latest applied ratio for this token (${last.description}, ${last.applied_at}, ${last.id}) does not match onchain uiMultiplier (${last.onchain.ui_multiplier}).`;
+    add("BLOCK", "onchain_mismatch", t + " Do not settle, liquidate, rebalance or mark value until reconciled.", ["liquidate", "settle", "rebalance", "value"]);
+    add("HOLD", "onchain_mismatch", t + " Warn holders before displaying share equivalents.", ["display"]);
+  }
   if (last && last.check?.status === "unusual") {
     const t = `The latest applied ratio for this token (${last.description}, ${last.applied_at}, ${last.id}) is flagged: ${last.check.note}`;
     add("HOLD", "ratio_flagged", t + " Hold valuation-dependent actions until it is confirmed.", ["liquidate", "settle", "value"]);
@@ -113,7 +133,8 @@ function renderStats() {
   const splits = L.rows.filter((r) => /split/i.test(r.description) && r.state !== "applied").length;
   const cards = [
     [s.open, `open actions on ${s.tokens_with_open_actions} tokens`],
-    [`${(s.lag_hours.median / 24).toFixed(1)} d`, `median notice → ratio change (max ${(s.lag_hours.max / 24).toFixed(1)} d, n=${s.applied})`],
+    [s.lag_hours ? `${(s.lag_hours.median / 24).toFixed(1)} d` : "—",
+      s.lag_hours ? `median notice → ratio change (max ${(s.lag_hours.max / 24).toFixed(1)} d, n=${s.applied})` : "notice → ratio change"],
     [splits, "splits announced, not applied"],
     [s.unusual_ratios, "applied ratio flagged for review"],
     [`${feeds}/${Object.keys(L.tokens).length}`, "tokens here with an onchain NAV feed"],
@@ -145,7 +166,8 @@ function renderLedger() {
 }
 
 async function runGuard(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
+  const seq = ++guardSeq;
   const addr = $("#g-token").value, intent = $("#g-intent").value, out = $("#g-out");
   out.innerHTML = "<p class='hint'>Reading Base…</p>";
   try {
@@ -153,15 +175,36 @@ async function runGuard(e) {
     const calls = [call(addr, SEL.ui, b.tag), call(addr, SEL.next, b.tag), call(addr, SEL.eff, b.tag)];
     if (info.nav_feed) calls.push(call(info.nav_feed, SEL.round, b.tag), call(info.nav_feed, SEL.dec, b.tag));
     const r = await rpc(calls);
-    const chain = r.slice(0, 3).some((x) => !x) ? null : {cur: word(r[0]), next: word(r[1]), eff: word(r[2])};
-    const feed = !info.nav_feed ? null : (!r[3] || !r[4]) ? {error: true} :
-      {answer: Number(word(r[3], 1)) / 10 ** Number(word(r[4])), updated_at: Number(word(r[3], 3))};
-    const open = L.rows.filter((x) => x.token === addr && x.state !== "applied");
-    const lastApplied = L.rows.filter((x) => x.token === addr && x.state === "applied").sort((x, y) => (x.applied_at || "").localeCompare(y.applied_at || "")).pop() || null;
+    if (seq !== guardSeq) return;
+    const cur = word(r[0]), next = word(r[1]), eff = word(r[2]);
+    const chain = (cur === null || next === null || eff === null) ? null : {cur, next, eff};
+    let feed = null;
+    if (info.nav_feed) {
+      const rid = word(r[3], 0), ans = signedWord(r[3], 1), upd = word(r[3], 3), dec = word(r[4], 0);
+      feed = (rid === null || ans === null || upd === null || dec === null) ? {error: true} :
+        {round_id: Number(rid), answer: Number(ans) / 10 ** Number(dec), updated_at: Number(upd)};
+    }
+    const open = L.rows.filter((x) => x.token === addr && x.state !== "applied").map((x) => {
+      if (!chain || x.state !== "announced" || !x.announced_at) return x;
+      const ann = Math.floor(Date.parse(x.announced_at) / 1000);
+      if (chain.eff > BigInt(ann) && chain.eff <= BigInt(b.now)) {
+        return {...x, state: "matured_unconfirmed", effective_at: new Date(Number(chain.eff) * 1000).toISOString()};
+      }
+      return x;
+    });
+    const lastRow = L.rows.filter((x) => x.token === addr && x.state === "applied").sort((x, y) => (x.applied_at || "").localeCompare(y.applied_at || "")).pop() || null;
+    let lastApplied = lastRow;
+    if (lastRow && chain && lastRow.multiplier_after) {
+      const onchainVal = Number(chain.cur) / 1e18, issuerVal = Number(lastRow.multiplier_after);
+      const ok = Math.abs(onchainVal - issuerVal) <= onchainVal * 1e-12;
+      lastApplied = {...lastRow, onchain: {status: ok ? "match" : "mismatch", ui_multiplier: fmtWad(chain.cur)}};
+    }
     const d = decide(intent, {chain, feed, open_actions: open, last_applied: lastApplied, paused_features: info.paused_features, applied_lag_median_h: L.summary.lag_hours?.median}, b.now);
     let pos = "";
     const raw = $("#g-raw").value.trim();
-    if (chain && /^\d+(\.\d+)?$/.test(raw)) {
+    if (raw && !/^\d+(\.\d+)?$/.test(raw)) {
+      pos = `<p class="err">Raw tokens must be a non-negative number.</p>`;
+    } else if (chain && raw) {
       const [i, f = ""] = raw.split("."), rawW = BigInt(i + f.padEnd(18, "0").slice(0, 18));
       pos = `<p>${esc(raw)} ${esc(info.symbol)} = <b>${fmtWad(rawW * chain.cur / WAD)}</b> share equivalents now` +
         (chain.eff > BigInt(b.now) && chain.next !== chain.cur ? `, <b>${fmtWad(rawW * chain.next / WAD)}</b> after the scheduled change` : "") + ".</p>";
@@ -169,7 +212,10 @@ async function runGuard(e) {
     out.innerHTML = `<div class="verdict ${d.verdict}">${d.verdict}: ${esc(intent)} ${esc(info.symbol)}</div>${pos}` +
       `<ul class="reasons">${d.reasons.map((x) => `<li><span class="${x.verdict}">${x.verdict}</span> ${esc(x.reason)}</li>`).join("") || "<li>No corporate-action, feed or pause condition applies right now.</li>"}</ul>` +
       `<p class="hint">Base block ${b.number.toLocaleString("en-US")} · rules: <a href="${DOCS}">Base tokenized-stock integration guide</a></p>`;
-  } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  } catch (err) {
+    if (seq !== guardSeq) return;
+    out.innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  }
 }
 
 async function runWallet(e) {
@@ -180,7 +226,7 @@ async function runWallet(e) {
   try {
     const arg = a.slice(2).padStart(64, "0"), addrs = Object.keys(L.tokens), b = await pinnedBlock();
     const r = await rpc(addrs.flatMap((t) => [call(t, SEL.bal + arg, b.tag), call(t, SEL.balUI + arg, b.tag)]));
-    const rows = addrs.map((t, i) => ({t, raw: r[2 * i] && word(r[2 * i]), ui: r[2 * i + 1] && word(r[2 * i + 1])}));
+    const rows = addrs.map((t, i) => ({t, raw: word(r[2 * i]), ui: word(r[2 * i + 1])}));
     const unread = rows.filter((x) => x.raw === null || x.ui === null).map((x) => L.tokens[x.t].symbol);
     const held = rows.filter((x) => x.raw && x.ui !== null);
     const note = unread.length ? `<p class="err">${unread.length} token(s) could not be read (${esc(unread.join(", "))}); their balances are unknown, not zero. Try again in a minute.</p>` : "";
@@ -195,8 +241,8 @@ async function runWallet(e) {
   } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
 }
 
-// Agent run record. The agent runs on GitHub Actions (cron "17 */3 * * *", UTC); GitHub's public run list
-// is the record of each run, including failed ones, which leave no commit behind.
+// Agent run record. Workflow is configured with cron "17 */3 * * *" UTC and workflow_dispatch;
+// GitHub's public run list is the record of each run, including failed ones, which leave no commit behind.
 // The agent workflow was renamed on Dec 10 (refresh-ledger.yml -> ledger-refresh-schedule.yml) so GitHub would register
 // its schedule; the repo-wide run list keeps runs under both names.
 const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/runs?per_page=100";
@@ -263,6 +309,14 @@ async function main() {
   $("#ledger-more").addEventListener("click", () => { showAll = !showAll; renderLedger(); });
   $("#guard").addEventListener("submit", runGuard);
   $("#wallet").addEventListener("submit", runWallet);
+  document.querySelectorAll(".presets button").forEach((btn) => btn.addEventListener("click", () => {
+    const match = opts.find(([, t]) => t.symbol === btn.dataset.sym);
+    if (match) $("#g-token").value = match[0];
+    $("#g-intent").value = btn.dataset.intent;
+    $("#g-raw").value = btn.dataset.raw;
+    runGuard();
+  }));
+  runGuard();
 }
 if (typeof document !== "undefined") main();
-if (typeof module !== "undefined") module.exports = {decide, marketOpen, nextTick, summarizeRuns, runsLine, ago};
+if (typeof module !== "undefined") module.exports = {decide, marketOpen, nextTick, summarizeRuns, runsLine, ago, word, signedWord};

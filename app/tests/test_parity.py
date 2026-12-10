@@ -23,6 +23,10 @@ CASES = [
                                     "check": {"status": "unusual", "note": "x"}}), OPEN),
     ("split", facts(open_actions=[{"id": "s", "state": "announced", "announced_at": "t",
                                    "description": "Reverse Stock Split"}]), OPEN),
+    ("feed_invalid", facts(feed={"answer": 0.0, "updated_at": OPEN - 60}), OPEN),
+    ("feed_neg", facts(feed={"answer": -1.5, "updated_at": OPEN - 60}), OPEN),
+    ("mismatch", facts(last_applied={"id": "m", "description": "Cash Dividend", "applied_at": "t",
+                                     "onchain": {"status": "mismatch", "ui_multiplier": "1.0"}}), OPEN),
 ]
 NODE = r"""
 const {decide} = require(process.argv[1]);
@@ -97,3 +101,18 @@ class RunLine(unittest.TestCase):
         self.assertIn("<b>3</b> scheduled since 12/10 06:17 UTC", out["some"])
         self.assertIn("latest <b>3</b> scheduled ticks in a row succeeded", out["some"])
         self.assertEqual(out["ago"], ["15 h ago", "10 min ago"])
+
+    def test_js_word_decoding_handles_short_and_signed(self):
+        code = r"""
+const {word, signedWord} = require(process.argv[1]);
+const negOne = "0x" + "f".repeat(64);
+console.log(JSON.stringify({
+  empty: word("0x"),
+  blank: word(""),
+  missing: word(null),
+  zero: word("0x" + "0".repeat(64)) === 0n,
+  neg: signedWord(negOne).toString(),
+}));
+"""
+        out = json.loads(subprocess.run(["node", "-e", code, str(APP)], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {"empty": None, "blank": None, "missing": None, "zero": True, "neg": "-1"})

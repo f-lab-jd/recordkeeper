@@ -28,8 +28,10 @@ button{cursor:pointer;background:var(--accent);color:var(--on-accent);border-col
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .more{margin:10px 0 0;background:var(--chip);color:var(--fg);border-color:var(--line);font-weight:500}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.filters button{background:var(--chip);color:var(--fg);border-color:var(--line);font-weight:500;padding:4px 10px}
+.filters button,.presets button{background:var(--chip);color:var(--fg);border-color:var(--line);font-weight:500;padding:4px 10px;font-size:13px}
 .filters button.on{background:var(--fg);color:var(--bg)}
+.presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.presets .hint{margin:0}
 .table{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}

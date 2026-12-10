@@ -43,7 +43,11 @@ def read_onchain(token_addresses):
         if any(isinstance(x, Exception) for x in trio):
             out[a] = {"error": "onchain read failed"}
             continue
-        cur, new, eff = (S.word(x) for x in trio)
+        try:
+            cur, new, eff = (S.word(x) for x in trio)
+        except S.SourceError:
+            out[a] = {"error": "onchain read failed"}
+            continue
         out[a] = {"multiplier_wad": str(cur), "scheduled_wad": str(new), "effective_at": eff}
     return block, out
 

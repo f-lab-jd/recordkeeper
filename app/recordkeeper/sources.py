@@ -136,11 +136,18 @@ def latest_block(lag=3):
 
 
 def word(hexdata, index=0):
+    if not isinstance(hexdata, str):
+        raise SourceError("missing ABI word")
     raw = hexdata[2:] if hexdata.startswith("0x") else hexdata
     chunk = raw[index * 64:(index + 1) * 64]
     if len(chunk) != 64:
         raise SourceError("short ABI word")
     return int(chunk, 16)
+
+
+def signed_word(hexdata, index=0):
+    val = word(hexdata, index)
+    return val - (1 << 256) if val >= (1 << 255) else val
 
 
 def address_arg(address):

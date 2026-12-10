@@ -31,7 +31,7 @@ def call(name, args):
     if name == "check_intent":
         facts = guard.gather(args["token"])
         out = {"token": facts["token"], "block": facts["block"], "decision": guard.decide(args["intent"], facts, facts["now"])}
-        if args.get("raw_amount") and "error" not in facts["chain"]:
+        if args.get("raw_amount") not in (None, "") and "error" not in facts["chain"]:
             out["position"] = guard.position(facts, args["raw_amount"])
         return out
     if name == "corporate_action_ledger":

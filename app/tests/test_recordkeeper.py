@@ -4,8 +4,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from recordkeeper import agent, guard, ledger, mcp
+from recordkeeper import agent, guard, ledger, mcp, sources
 
 WAD = 10 ** 18
 # Tue 2026-12-08 15:00 UTC = 10:00 New York (market open); Sat 2026-12-05 15:00 UTC (closed)
@@ -152,6 +153,47 @@ class Guard(unittest.TestCase):
         self.assertEqual(p["share_equivalents"], "3.000000")
         self.assertEqual(p["after_scheduled"], "24.000000")
 
+    def test_position_rejects_negative_or_non_finite_raw(self):
+        f = facts(chain=chain(), now=OPEN)
+        for bad in ("-1", "-0", "NaN", "Infinity", "abc"):
+            with self.subTest(raw=bad), self.assertRaises(ValueError):
+                guard.position(f, bad)
+
+    def test_invalid_feed_blocks_settlement_and_value(self):
+        for bad in ({"answer": 0.0, "updated_at": OPEN - 60},
+                    {"answer": -5.0, "updated_at": OPEN - 60},
+                    {"answer": 100.0, "updated_at": 0},
+                    {"answer": 100.0, "updated_at": OPEN - 60, "round_id": 0}):
+            with self.subTest(feed=bad):
+                d = guard.decide("liquidate", facts(feed=bad), OPEN)
+                self.assertEqual(d["verdict"], "BLOCK")
+                self.assertIn("feed_invalid", [r["code"] for r in d["reasons"]])
+                self.assertEqual(guard.decide("value", facts(feed=bad), OPEN)["verdict"], "BLOCK")
+
+    def test_onchain_mismatch_blocks_actions_and_holds_display(self):
+        last = {"id": "m", "description": "Cash Dividend", "applied_at": "2026-12-08T00:00:00Z",
+                "onchain": {"status": "mismatch", "ui_multiplier": "1.0"}}
+        for intent in ("liquidate", "settle", "rebalance", "value"):
+            d = guard.decide(intent, facts(last_applied=last), OPEN)
+            self.assertEqual(d["verdict"], "BLOCK")
+            self.assertIn("onchain_mismatch", [r["code"] for r in d["reasons"]])
+        d_disp = guard.decide("display", facts(last_applied=last), OPEN)
+        self.assertEqual(d_disp["verdict"], "HOLD")
+        self.assertIn("onchain_mismatch", [r["code"] for r in d_disp["reasons"]])
+
+    def test_short_abi_words_degrade_to_errors_not_crashes(self):
+        neg_one = "0x" + ("0" * 64) + ("f" * 64) + ("0" * 64) + ("0" * 63 + "1") + ("0" * 64)
+        dec8 = "0x" + ("0" * 63 + "8")
+        with mock.patch.object(sources, "rpc_batch", return_value=["0x", dec8]):
+            self.assertIn("error", guard.read_feed("0x" + "1" * 40, "0x1"))
+        with mock.patch.object(sources, "rpc_batch", return_value=[neg_one, dec8]):
+            rf = guard.read_feed("0x" + "1" * 40, "0x1")
+            self.assertLess(rf["answer"], 0)
+        with mock.patch.object(sources, "rpc_batch", return_value=["0x", "0x"]):
+            wp = guard.wallet_positions("0x" + "a" * 40, ["0x" + "b" * 40])
+            self.assertEqual(wp["held"], [])
+            self.assertEqual(wp["unreadable"], ["0x" + "b" * 40])
+
 
 def snapshot(rows, read_at="2026-12-09T00:00:00Z"):
     return {"read_at": read_at, "block": 1, "summary": ledger.summarize(rows), "rows": rows}
@@ -186,6 +228,19 @@ class Agent(unittest.TestCase):
             self.assertEqual(len(alerts), 2)
             self.assertIn("TSTc", (Path(d) / "digest.md").read_text())
             self.assertEqual(len((Path(d) / "alerts.jsonl").read_text().splitlines()), 2)
+
+    def test_run_once_is_idempotent_and_refuses_block_regression(self):
+        with tempfile.TemporaryDirectory() as d:
+            s1 = snapshot([self.applied])
+            s1["block"] = 100
+            agent.run_once(s1, Path(d) / "s.json", {"holdings": {"TSTc": 10}}, d)
+            alerts = agent.run_once(s1, Path(d) / "s.json", {"holdings": {"TSTc": 10}}, d)
+            self.assertEqual(alerts, [])
+            self.assertEqual((Path(d) / "alerts.jsonl").read_text(), "")
+            older = snapshot([self.applied])
+            older["block"] = 99
+            with self.assertRaises(ValueError):
+                agent.run_once(older, Path(d) / "s.json", {"holdings": {"TSTc": 10}}, d)
 
 
 class Mcp(unittest.TestCase):

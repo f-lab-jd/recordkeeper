@@ -1,0 +1,5 @@
+{"kind": "new_notice", "at": "2026-12-10T07:15:55Z", "symbol": "DHRc", "token": "0xb2000000000000000000001bcf0441201d513fa5", "action_id": "66935979-b121-4d41-8350-7f1498239c81", "description": "Cash Dividend", "action_items": []}
+{"kind": "new_notice", "at": "2026-12-10T07:15:55Z", "symbol": "JPMc", "token": "0xb200000000000000000000fde956536a25725156", "action_id": "4f0dc5f7-9e62-47ba-a1a4-629d07b0b9e8", "description": "Cash Dividend", "action_items": []}
+{"kind": "new_notice", "at": "2026-12-10T07:15:55Z", "symbol": "AMGNc", "token": "0xb20000000000000000000049d38a179c97e33381", "action_id": "e1b8238e-0563-4b89-8f69-fc2921ff4d8c", "description": "Cash Dividend", "action_items": []}
+{"kind": "stale_notice", "at": "2026-12-10T07:15:55Z", "symbol": "LLYc", "token": "0xb200000000000000000000f1a0f91e34892e4718", "action_id": "3cce833c-1c3a-4d0d-aa9f-3f4c8648dadf", "description": "Cash Dividend", "action_items": []}
+{"kind": "stale_notice", "at": "2026-12-10T07:15:55Z", "symbol": "GSc", "token": "0xb200000000000000000000a82a0c88dd258ed141", "action_id": "a558eba1-491f-41ec-a4df-a5f6cd1b8e7d", "description": "Cash Dividend", "action_items": []}
