@@ -21,6 +21,8 @@ Recordkeeper turns those rules into something an agent can call.
 
 Read-only by design: no private keys, no signing, no transactions, no API keys, and no wallet data stored.
 
+Base Builder Code: `bc_0v8rodks`. Because Recordkeeper only reads Base and never sends a transaction, no onchain activity is attributed to this code.
+
 ## What it found (Base mainnet, 2026-12-09 07:24 UTC, block 68,053,358)
 
 - **77** corporate actions across **74** tokens. **15** are applied and **62** are open, one per token. None is scheduled onchain yet.

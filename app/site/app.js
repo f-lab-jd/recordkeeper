@@ -6,7 +6,8 @@ const SEL = {ui: "0xa60bf13d", next: "0xdc767007", eff: "0x97a4064f", bal: "0x70
 const DOCS = "https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks";
 const SEV = {ALLOW: 0, HOLD: 1, BLOCK: 2};
 const WAD = 10n ** 18n;
-let L = null, filter = "open";
+let L = null, filter = "open", showAll = false;
+const PAGE = 10;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -118,15 +119,16 @@ function renderStats() {
     [`${feeds}/${Object.keys(L.tokens).length}`, "tokens here with an onchain NAV feed"],
   ];
   $("#stats").innerHTML = cards.map(([b, t]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join("");
-  $("#meta").innerHTML = `Ledger snapshot ${esc(L.read_at)} · Base block ${L.block.toLocaleString("en-US")} · ` +
-    `<a href="data/ledger.json">raw JSON</a> · guard and wallet checks below read Base live.`;
+  $("#meta").innerHTML = `Ledger from Base block ${L.block.toLocaleString("en-US")}, ${utc(new Date(L.read_at))} ` +
+    `(updated ${ago(L.read_at, Date.now())}). <a href="data/ledger.json">Raw JSON</a>. Guard and wallet checks below read Base live.`;
 }
 
 function renderLedger() {
   const rows = L.rows.filter((r) => filter === "all" || (filter === "open" && r.state !== "applied") ||
     (filter === "applied" && r.state === "applied") || (filter === "splits" && /split/i.test(r.description)) ||
     (filter === "flags" && (r.stale || r.check?.status === "unusual" || r.onchain?.status === "mismatch")));
-  $("#ledger tbody").innerHTML = rows.map((r) => {
+  const shown = showAll ? rows : rows.slice(0, PAGE);
+  $("#ledger tbody").innerHTML = shown.map((r) => {
     const os = r.onchain?.status;
     const oc = os === "match" ? ` <span class="hint">✓ onchain</span>` : os === "mismatch" ? ` <span class="flag">⚑ onchain mismatch</span>` :
       os === "unreadable" ? ` <span class="hint">onchain unreadable</span>` : "";
@@ -138,6 +140,8 @@ function renderLedger() {
     return `<tr><td><b>${esc(r.symbol)}</b></td><td>${esc(r.description)}${flags}</td><td><span class="pill ${esc(r.state)}">${esc(r.state.replace("_", " "))}</span></td>` +
       `<td class="num">${day(r.announced_at)}</td><td class="num">${change}</td><td>${ev}</td></tr>`;
   }).join("") || `<tr><td colspan="6">Nothing in this view.</td></tr>`;
+  $("#ledger-more").hidden = rows.length <= PAGE;
+  $("#ledger-more").textContent = showAll ? `Show first ${PAGE}` : `Show all ${rows.length}`;
 }
 
 async function runGuard(e) {
@@ -193,7 +197,10 @@ async function runWallet(e) {
 
 // Agent run record. The agent runs on GitHub Actions (cron "17 */3 * * *", UTC); GitHub's public run list
 // is the record of each run, including failed ones, which leave no commit behind.
-const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml/runs?per_page=100";
+// The agent workflow was renamed on Dec 10 (refresh-ledger.yml -> ledger-refresh-schedule.yml) so GitHub would register
+// its schedule; the repo-wide run list keeps runs under both names.
+const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/runs?per_page=100";
+const AGENT_PATHS = [".github/workflows/ledger-refresh-schedule.yml", ".github/workflows/refresh-ledger.yml"];
 const RUNS_URL = "https://github.com/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml";
 
 function nextTick(nowMs) {
@@ -214,18 +221,30 @@ function summarizeRuns(runs) {
     streak, firstScheduled: sched.length ? sched[sched.length - 1].created_at : null};
 }
 
+function ago(iso, nowMs) {
+  const h = (nowMs - Date.parse(iso)) / 3.6e6;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} min ago` : h < 48 ? `${Math.round(h)} h ago` : `${Math.round(h / 24)} d ago`;
+}
+const utc = (d) => `${d.toISOString().slice(5, 10).replace("-", "/")} ${d.toISOString().slice(11, 16)} UTC`;
+
+// Plain-words run line. With no scheduled run yet it says so instead of printing a row of zeros.
+function runsLine(s, nextMs) {
+  const next = `next scheduled tick ${utc(new Date(nextMs))}`;
+  const manual = `${s.manual} manual run${s.manual === 1 ? "" : "s"}`;
+  const failed = `${s.failed} failed`;
+  if (!s.scheduled) return `Agent runs: ${manual}, ${failed}. Scheduled runs: none yet; ${next}.`;
+  return `Agent runs: <b>${s.scheduled}</b> scheduled since ${utc(new Date(s.firstScheduled))}, ${manual}, <b>${failed}</b>; ` +
+    `latest <b>${s.streak}</b> scheduled tick${s.streak === 1 ? "" : "s"} in a row succeeded; ${next}.`;
+}
+
 async function renderRuns() {
-  const next = nextTick(Date.now()).toISOString().slice(0, 16).replace("T", " ");
-  const head = `Agent: last tick ${esc(L.read_at)} · next scheduled tick ${next} UTC (every 3 h; GitHub may start scheduled runs late)`;
-  const link = `<a href="${RUNS_URL}">run history</a>`;
-  $("#runs").innerHTML = `${head} · ${link}`;
+  const now = Date.now(), link = `<a href="${RUNS_URL}">Run history</a>.`;
+  $("#runs").innerHTML = `Agent: every 3 hours on GitHub Actions; next scheduled tick ${utc(nextTick(now))}. ${link}`;
   try {
     const res = await fetch(RUNS_API, {cache: "no-store"});
     if (!res.ok) return;
-    const s = summarizeRuns((await res.json()).workflow_runs || []);
-    const since = s.firstScheduled ? ` since ${esc(s.firstScheduled.slice(0, 16).replace("T", " "))} UTC` : "";
-    $("#runs").innerHTML = `${head}<br>Runs: <b>${s.scheduled}</b> scheduled${since} · ${s.manual} manual · <b>${s.failed}</b> failed · ` +
-      `<b>${s.streak}</b> consecutive successful scheduled ticks · ${link}`;
+    const runs = ((await res.json()).workflow_runs || []).filter((r) => AGENT_PATHS.includes(r.path));
+    $("#runs").innerHTML = `${runsLine(summarizeRuns(runs), nextTick(now).getTime())} ${link}`;
   } catch { /* keep the offline line */ }
 }
 
@@ -238,10 +257,11 @@ async function main() {
   $("#g-token").innerHTML = opts.map(([a, t]) => `<option value="${a}">${esc(t.symbol)}${t.nav_feed ? "" : " (no feed)"}</option>`).join("");
   const aapl = opts.find(([, t]) => t.symbol === "AAPLc"); if (aapl) $("#g-token").value = aapl[0];
   document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => {
-    filter = b.dataset.f; document.querySelectorAll(".filters button").forEach((x) => x.classList.toggle("on", x === b)); renderLedger();
+    filter = b.dataset.f; showAll = false; document.querySelectorAll(".filters button").forEach((x) => x.classList.toggle("on", x === b)); renderLedger();
   }));
+  $("#ledger-more").addEventListener("click", () => { showAll = !showAll; renderLedger(); });
   $("#guard").addEventListener("submit", runGuard);
   $("#wallet").addEventListener("submit", runWallet);
 }
 if (typeof document !== "undefined") main();
-if (typeof module !== "undefined") module.exports = {decide, marketOpen, nextTick, summarizeRuns};
+if (typeof module !== "undefined") module.exports = {decide, marketOpen, nextTick, summarizeRuns, runsLine, ago};

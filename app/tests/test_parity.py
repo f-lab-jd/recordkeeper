@@ -75,3 +75,24 @@ class RunRecord(unittest.TestCase):
         # in-progress run ignored; streak stops at the failure; manual runs counted apart
         self.assertEqual(out["runs"], {"scheduled": 4, "manual": 1, "failed": 1, "streak": 2,
                                        "firstScheduled": "2026-12-09T18:17:00Z"})
+
+
+LINE_NODE = r"""
+const {runsLine, ago} = require(process.argv[1]);
+const next = Date.parse("2026-12-10T06:17:00Z");
+console.log(JSON.stringify({
+  none: runsLine({scheduled: 0, manual: 2, failed: 0, streak: 0, firstScheduled: null}, next),
+  some: runsLine({scheduled: 3, manual: 2, failed: 0, streak: 3, firstScheduled: "2026-12-10T06:17:40Z"}, next),
+  ago: [ago("2026-12-09T12:01:39Z", Date.parse("2026-12-10T03:30:00Z")), ago("2026-12-10T03:20:00Z", Date.parse("2026-12-10T03:30:00Z"))],
+}));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class RunLine(unittest.TestCase):
+    def test_no_scheduled_runs_reads_as_none_yet_not_zeros(self):
+        out = json.loads(subprocess.run(["node", "-e", LINE_NODE, str(APP)], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["none"], "Agent runs: 2 manual runs, 0 failed. Scheduled runs: none yet; next scheduled tick 12/10 06:17 UTC.")
+        self.assertIn("<b>3</b> scheduled since 12/10 06:17 UTC", out["some"])
+        self.assertIn("latest <b>3</b> scheduled ticks in a row succeeded", out["some"])
+        self.assertEqual(out["ago"], ["15 h ago", "10 min ago"])
