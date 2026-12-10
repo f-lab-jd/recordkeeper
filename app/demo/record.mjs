@@ -89,7 +89,7 @@ await caption("Other agents call it over MCP. Settle PFEc? BLOCK: no onchain NAV
 await wait(6.5);
 
 await page.goto(`${BASE}/site/`);
-await caption("Recordkeeper runs every 3 hours on GitHub Actions. No keys, no transactions, open source. f-lab-jd.github.io/recordkeeper");
+await caption("Recordkeeper is read-only and open source: no keys, no transactions. f-lab-jd.github.io/recordkeeper");
 await wait(5);
 await caption(null);
 await ctx.close();

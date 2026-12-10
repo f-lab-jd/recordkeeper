@@ -1,55 +1,55 @@
 1
-00:00:00,169 --> 00:00:05,680
+00:00:00,047 --> 00:00:05,556
 Dividends and splits change how many shares a tokenized stock represents, without moving a single token.
 
 2
-00:00:05,680 --> 00:00:10,723
+00:00:05,556 --> 00:00:10,558
 Recordkeeper is a read-only agent that tracks every Coinbase stock-token corporate action on Base.
 
 3
-00:00:10,723 --> 00:00:17,774
+00:00:10,558 --> 00:00:17,570
 Right now 62 tokens have an announced action that has not applied. Applied ones took a median 14.5 days.
 
 4
-00:00:17,774 --> 00:00:21,174
+00:00:17,570 --> 00:00:20,914
 Before an agent acts, it asks. Liquidate 12.5 AAPLc right now?
 
 5
-00:00:21,174 --> 00:00:27,677
+00:00:20,914 --> 00:00:27,420
 BLOCK: the US market is closed and the NAV feed is frozen. Base's own guide says never liquidate against a frozen feed.
 
 6
-00:00:27,677 --> 00:00:33,680
+00:00:27,420 --> 00:00:33,427
 In market hours it also holds if the feed has not published since the 09:30 ET open: a freeze can start mid-session.
 
 7
-00:00:33,680 --> 00:00:41,348
+00:00:33,427 --> 00:00:40,611
 Rebalance BLNKc? A reverse split is announced but not applied, so share-count targets must wait: HOLD.
 
 8
-00:00:41,348 --> 00:00:47,857
+00:00:40,611 --> 00:00:47,137
 Each token's latest applied ratio is matched to its onchain uiMultiplier (✓ onchain) and linked to its Base receipt. SNDKc 8-for-1: ×8.
 
 9
-00:00:47,857 --> 00:00:54,360
+00:00:47,137 --> 00:00:53,643
 Anything odd is flagged, not hidden: a +55.88% 'cash dividend' on PMc, and notices waiting 46 to 67 days.
 
 10
-00:00:54,360 --> 00:01:01,875
+00:00:53,643 --> 00:01:01,773
 And the guard acts on those flags. Value a PMc position? HOLD until the flagged ratio is confirmed.
 
 11
-00:01:01,875 --> 00:01:08,391
+00:01:01,773 --> 00:01:08,288
 The agent loop: it replays December against a watched treasury and writes action items with receipts.
 
 12
-00:01:08,391 --> 00:01:14,396
+00:01:08,288 --> 00:01:14,292
 10 JNJc are now 10.032393 shares. 40 PFEc are 40.384671. Raw token balances never changed.
 
 13
-00:01:14,396 --> 00:01:20,912
+00:01:14,292 --> 00:01:20,802
 Other agents call it over MCP. Settle PFEc? BLOCK: no onchain NAV feed exists for that token.
 
 14
-00:01:20,912 --> 00:01:25,918
-Recordkeeper runs every 3 hours on GitHub Actions. No keys, no transactions, open source. f-lab-jd.github.io/recordkeeper
+00:01:20,802 --> 00:01:25,805
+Recordkeeper is read-only and open source: no keys, no transactions. f-lab-jd.github.io/recordkeeper
