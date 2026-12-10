@@ -1,14 +1,14 @@
 # Runs one Recordkeeper agent tick from public, read-only sources and commits its output:
 # the ledger snapshot, the agent state, its alerts (append-only) and the latest digest.
 # The commit history is the public, dated record of what the agent saw. Uses only GITHUB_TOKEN.
-name: refresh-ledger
+name: ledger-refresh-schedule
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "*/15 * * * *"  # temporary: diagnose missing scheduled runs; restore "17 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: refresh-ledger
+concurrency: ledger-refresh-schedule
 jobs:
   refresh:
     runs-on: ubuntu-latest

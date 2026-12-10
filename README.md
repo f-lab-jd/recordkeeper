@@ -4,7 +4,7 @@
 
 **Live app:** https://f-lab-jd.github.io/recordkeeper/ · **Repo:** https://github.com/f-lab-jd/recordkeeper · **Agent log:** [`app/site/data/agent/`](app/site/data/agent/) (one commit per tick)
 
-[![scheduled agent ticks](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml/badge.svg?event=schedule)](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml?query=event%3Aschedule) The agent runs unattended on GitHub Actions every 3 hours (`17 */3 * * *` UTC). Every run, scheduled or manual, passed or failed, is listed in the [run history](https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml); the live app shows the scheduled-run count, failures and the current streak.
+[![scheduled agent ticks](https://github.com/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml/badge.svg?event=schedule)](https://github.com/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml?query=event%3Aschedule) The agent runs unattended on GitHub Actions every 3 hours (`17 */3 * * *` UTC). Every run, scheduled or manual, passed or failed, is listed in the [run history](https://github.com/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml); the live app shows the scheduled-run count, failures and the current streak. The two manual runs of Dec 9 are listed under the earlier workflow name, [`refresh-ledger`](https://github.com/f-lab-jd/recordkeeper/actions/workflows/446862126).
 
 Coinbase tokenized stocks on Base (B20) never rebase. When a dividend is reinvested or a stock splits, every holder's token balance stays the same and only the token's `uiMultiplier` changes. Base's integration guide lists several traps that follow from this. A pending change is live only while `effectiveAt() > block.timestamp`. A scheduled change matures with no event. The Chainlink NAV feed freezes around corporate actions and outside market hours, and protocols should "never settle or liquidate against a frozen feed". One token does not permanently equal one share.
 
@@ -70,7 +70,7 @@ MCP client config:
 | Split announced, not applied | — | HOLD | — | — |
 | Any other open notice | ALLOW + note | ALLOW + note | ALLOW + note | ALLOW + note |
 
-Multipliers, schedules and NAV feeds (with `decimals()`) are read from Base at decision time. The action list, `paused_features` and the feed list come from the Coinbase API via the latest agent snapshot, which the scheduled workflow (`.github/workflows/refresh-ledger.yml`) refreshes every 3 hours; `pages.yml` then republishes the site. Market hours are Mon–Fri 09:30–16:00 New York time. Exchange holidays are not modelled. Source: [Base tokenized-stock integration guide](https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks).
+Multipliers, schedules and NAV feeds (with `decimals()`) are read from Base at decision time. The action list, `paused_features` and the feed list come from the Coinbase API via the latest agent snapshot, which the scheduled workflow (`.github/workflows/ledger-refresh-schedule.yml`) refreshes every 3 hours; `pages.yml` then republishes the site. Market hours are Mon–Fri 09:30–16:00 New York time. Exchange holidays are not modelled. Source: [Base tokenized-stock integration guide](https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks).
 
 ## Layout
 

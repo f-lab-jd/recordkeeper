@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ["app/site/**", ".github/workflows/pages.yml"]
   workflow_run:
-    workflows: [refresh-ledger]
+    workflows: [ledger-refresh-schedule]
     types: [completed]
   workflow_dispatch:
 permissions:

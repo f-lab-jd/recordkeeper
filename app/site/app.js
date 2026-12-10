@@ -193,8 +193,8 @@ async function runWallet(e) {
 
 // Agent run record. The agent runs on GitHub Actions (cron "17 */3 * * *", UTC); GitHub's public run list
 // is the record of each run, including failed ones, which leave no commit behind.
-const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml/runs?per_page=100";
-const RUNS_URL = "https://github.com/f-lab-jd/recordkeeper/actions/workflows/refresh-ledger.yml";
+const RUNS_API = "https://api.github.com/repos/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml/runs?per_page=100";
+const RUNS_URL = "https://github.com/f-lab-jd/recordkeeper/actions/workflows/ledger-refresh-schedule.yml";
 
 function nextTick(nowMs) {
   const d = new Date(nowMs);
