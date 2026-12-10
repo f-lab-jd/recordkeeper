@@ -3,3 +3,5 @@
 {"kind": "new_notice", "at": "2026-12-10T07:15:55Z", "symbol": "AMGNc", "token": "0xb20000000000000000000049d38a179c97e33381", "action_id": "e1b8238e-0563-4b89-8f69-fc2921ff4d8c", "description": "Cash Dividend", "action_items": []}
 {"kind": "stale_notice", "at": "2026-12-10T07:15:55Z", "symbol": "LLYc", "token": "0xb200000000000000000000f1a0f91e34892e4718", "action_id": "3cce833c-1c3a-4d0d-aa9f-3f4c8648dadf", "description": "Cash Dividend", "action_items": []}
 {"kind": "stale_notice", "at": "2026-12-10T07:15:55Z", "symbol": "GSc", "token": "0xb200000000000000000000a82a0c88dd258ed141", "action_id": "a558eba1-491f-41ec-a4df-a5f6cd1b8e7d", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-10T16:19:16Z", "symbol": "LLYc", "token": "0xb200000000000000000000f1a0f91e34892e4718", "action_id": "3cce833c-1c3a-4d0d-aa9f-3f4c8648dadf", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-10T16:59:13Z", "symbol": "MSFTc", "token": "0xb200000000000000000000ab99cfa739e253872b", "action_id": "bb07baeb-5452-49d4-9c65-3cd83d0e8db6", "description": "Cash Dividend", "action_items": []}
