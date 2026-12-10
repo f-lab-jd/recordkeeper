@@ -4,7 +4,7 @@
 name: ledger-refresh-schedule
 on:
   schedule:
-    - cron: "*/15 * * * *"  # temporary: diagnose missing scheduled runs; restore "17 */3 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
