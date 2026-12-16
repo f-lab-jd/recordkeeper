@@ -40,3 +40,5 @@
 {"kind": "new_notice", "at": "2026-12-16T04:18:11Z", "symbol": "IEMGc", "token": "0xb200000000000000000000e8b282538c6cdebdd7", "action_id": "8af2da1f-710b-44b9-98d1-543de4508209", "description": "Cash Dividend", "action_items": []}
 {"kind": "stale_notice", "at": "2026-12-16T04:18:11Z", "symbol": "BXc", "token": "0xb200000000000000000000645c1ec509e4261682", "action_id": "23a7d911-defc-4b25-96c4-e9f03b611da7", "description": "Cash Dividend", "action_items": []}
 {"kind": "stale_notice", "at": "2026-12-16T04:18:11Z", "symbol": "GSc", "token": "0xb200000000000000000000a82a0c88dd258ed141", "action_id": "a558eba1-491f-41ec-a4df-a5f6cd1b8e7d", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-16T16:43:13Z", "symbol": "BUDc", "token": "0xb200000000000000000000c36ce081dd09e86ca2", "action_id": "c4cc637f-0907-4ea4-8c25-69fef9894ee5", "description": "Cash Dividend", "action_items": []}
+{"kind": "new_notice", "at": "2026-12-16T17:09:20Z", "symbol": "CATc", "token": "0xb2000000000000000000005de7f2e0aca219c070", "action_id": "a77748ab-8560-4da4-a2b3-271349920feb", "description": "Cash Dividend", "action_items": []}
