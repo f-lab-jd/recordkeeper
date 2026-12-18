@@ -49,3 +49,4 @@
 {"kind": "applied", "at": "2026-12-17T16:18:36Z", "symbol": "VRTc", "token": "0xb200000000000000000000b2e8dba585b1ffb158", "action_id": "9bc9714d-8b88-4539-ab34-9b3e8fa4ae24", "description": "Cash Dividend", "action_items": []}
 {"kind": "applied", "at": "2026-12-17T16:25:26Z", "symbol": "WDCc", "token": "0xb2000000000000000000008fde21a1f5c69fec0b", "action_id": "be5b4d3b-b87f-4f59-9317-f1d05fb11550", "description": "Cash Dividend", "action_items": []}
 {"kind": "new_notice", "at": "2026-12-18T09:29:50Z", "symbol": "SGOVc", "token": "0xb2000000000000000000007f82332a8339284597", "action_id": "2b6351c4-6a2a-4041-b27a-07b1992cebc2", "description": "Cash Dividend", "action_items": []}
+{"kind": "new_notice", "at": "2026-12-18T17:41:44Z", "symbol": "TLTc", "token": "0xb20000000000000000000062f9450166b8366f3c", "action_id": "31252bb1-ba4c-4703-96a8-c1a78ecddb19", "description": "Cash Dividend", "action_items": []}

@@ -1,6 +1,6 @@
-# Recordkeeper digest — 2026-12-18T09:29:50Z (Base block 71,979,076)
+# Recordkeeper digest — 2026-12-18T17:41:44Z (Base block 72,126,644)
 
-81 corporate actions tracked: 28 applied, 53 open on 53 tokens, 0 scheduled onchain, 0 matured without issuer confirmation, 1 stale (> 53.2 days).
+82 corporate actions tracked: 28 applied, 54 open on 54 tokens, 0 scheduled onchain, 0 matured without issuer confirmation, 1 stale (> 53.2 days).
 Notice → ratio change so far: median 17.7 days, max 54.7 days.
 
 ## Your holdings (0 alerts)
@@ -9,4 +9,4 @@ Notice → ratio change so far: median 17.7 days, max 54.7 days.
 
 ## Everything else (1 alerts)
 
-- new_notice SGOVc Cash Dividend
+- new_notice TLTc Cash Dividend
