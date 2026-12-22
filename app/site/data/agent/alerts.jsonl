@@ -53,3 +53,5 @@
 {"kind": "applied", "at": "2026-12-18T18:36:34Z", "symbol": "TAPc", "token": "0xb200000000000000000000e0b9460c97f38f412f", "action_id": "61f5ca76-b6aa-40c5-bd9f-4328c9aa9d62", "description": "Cash Dividend", "action_items": []}
 {"kind": "applied", "at": "2026-12-21T16:12:14Z", "symbol": "ULc", "token": "0xb200000000000000000000349ef3aa93a0897476", "action_id": "f0a1e377-0867-4396-ae2d-9212154a25c9", "description": "Cash Dividend", "action_items": []}
 {"kind": "new_notice", "at": "2026-12-21T22:36:22Z", "symbol": "DRIc", "token": "0xb2000000000000000000008451db06977def7b3a", "action_id": "4f4d68bf-5492-4e63-82f3-07f34f58ccbe", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-22T14:56:26Z", "symbol": "ADIc", "token": "0xb200000000000000000000c33e458d1f892a7917", "action_id": "15177d7e-2fd9-4abb-83f2-2bae148da2d3", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-22T14:56:59Z", "symbol": "NEMc", "token": "0xb2000000000000000000003aa0410688baf4da88", "action_id": "17e5ebea-94ee-4d73-8c4e-c2d14d23fe63", "description": "Cash Dividend", "action_items": []}
