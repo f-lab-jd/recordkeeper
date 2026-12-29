@@ -65,3 +65,5 @@
 {"kind": "applied", "at": "2026-12-24T14:49:49Z", "symbol": "BACc", "token": "0xb200000000000000000000e3e784cdf88df2959d", "action_id": "cda2f8d1-3212-4c52-8700-e9f49f58e550", "description": "Cash Dividend", "action_items": []}
 {"kind": "applied", "at": "2026-12-24T14:59:01Z", "symbol": "PYPLc", "token": "0xb200000000000000000000450ad3abe5d4846c6e", "action_id": "9ff46fde-b977-4960-bf75-07589eecdffb", "description": "Cash Dividend", "action_items": []}
 {"kind": "stale_notice", "at": "2026-12-24T18:42:15Z", "symbol": "CMCSAc", "token": "0xb2000000000000000000003bd46dbde905508b16", "action_id": "31fb4323-19fa-46f8-a938-6553edc83fa6", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-29T14:48:23Z", "symbol": "AMKRc", "token": "0xb2000000000000000000002c8b0e3d7ff26f81a0", "action_id": "6e9973ba-ef23-47ed-891c-af94ee2367bb", "description": "Cash Dividend", "action_items": []}
+{"kind": "applied", "at": "2026-12-29T14:48:38Z", "symbol": "BMNRc", "token": "0xb200000000000000000000ea2df44a307cab279c", "action_id": "345f5ddb-1d75-4684-8e73-dd27610c8d00", "description": "Cash Dividend", "action_items": []}
