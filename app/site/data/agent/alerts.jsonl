@@ -68,3 +68,4 @@
 {"kind": "applied", "at": "2026-12-29T14:48:23Z", "symbol": "AMKRc", "token": "0xb2000000000000000000002c8b0e3d7ff26f81a0", "action_id": "6e9973ba-ef23-47ed-891c-af94ee2367bb", "description": "Cash Dividend", "action_items": []}
 {"kind": "applied", "at": "2026-12-29T14:48:38Z", "symbol": "BMNRc", "token": "0xb200000000000000000000ea2df44a307cab279c", "action_id": "345f5ddb-1d75-4684-8e73-dd27610c8d00", "description": "Cash Dividend", "action_items": []}
 {"kind": "applied", "at": "2026-12-30T17:39:30Z", "symbol": "GILDc", "token": "0xb200000000000000000000acccfe56da68b19a0d", "action_id": "15d89367-085c-470d-9a81-1496d45d794a", "description": "Cash Dividend", "action_items": []}
+{"kind": "new_notice", "at": "2026-12-31T06:11:36Z", "symbol": "SBUXc", "token": "0xb200000000000000000000c3de197eac6faa1e64", "action_id": "6b7067a6-108c-4ecb-bc32-be761b4d3f44", "description": "Cash Dividend", "action_items": []}
